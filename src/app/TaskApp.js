@@ -1,5 +1,9 @@
 import { Container } from "pixi.js";
+import { TurningPointAlarm } from "../game/audio/TurningPointAlarm.js";
 import { BreadProcess } from "../game/progression/BreadProcess.js";
+import { getManagerDialogue } from "../game/progression/getManagerDialogue.js";
+import { judgeBreadQuality } from "../game/progression/judgeBreadQuality.js";
+import { resolveBreadOutcome } from "../game/progression/resolveBreadOutcome.js";
 import { TaskTimer } from "../game/time/TaskTimer.js";
 import { classifyTaskTime } from "../game/time/classifyTaskTime.js";
 import { TaskResultScene } from "../scenes/TaskResultScene.js";
@@ -12,6 +16,9 @@ export class TaskApp {
     this.sceneRoot = new Container();
     this.app.stage.addChild(this.sceneRoot);
     this.currentScene = null;
+    this.turningPointAlarm = new TurningPointAlarm({
+      onWarning: (message) => this.currentScene?.showAlarmWarning?.(message),
+    });
 
     this.handleResize = () => {
       this.app.renderer.resize(window.innerWidth, window.innerHeight);
@@ -28,6 +35,7 @@ export class TaskApp {
     window.removeEventListener("resize", this.handleResize);
     this.app.ticker.remove(this.handleTick);
     this.#replaceScene(null);
+    this.turningPointAlarm.destroy();
     this.sceneRoot.destroy({ children: true });
   }
 
@@ -41,9 +49,12 @@ export class TaskApp {
   startTask(task) {
     this.task = task;
     this.timer = new TaskTimer();
-    this.breadProcess = new BreadProcess(task.targetMs);
+    this.breadProcess = new BreadProcess(task.targetMs, task.turningPoints);
     this.timer.start();
     this.showTimer();
+    if (task.turningPoints.length > 0) {
+      void this.turningPointAlarm.prepare();
+    }
   }
 
   showTimer() {
@@ -52,6 +63,11 @@ export class TaskApp {
       timer: this.timer,
       breadProcess: this.breadProcess,
       onTogglePause: () => this.#togglePause(),
+      onCompleteTurningPoint: () => {
+        this.breadProcess.completeTurningPoint(this.timer.getElapsedMs());
+        this.currentScene.update();
+      },
+      onAlarm: () => this.turningPointAlarm.play(),
       onFinish: () => this.#finishTask(),
     });
     this.#replaceScene(scene);
@@ -72,10 +88,20 @@ export class TaskApp {
   #finishTask() {
     const elapsedMs = this.timer.finish();
     const result = classifyTaskTime(elapsedMs, this.task.targetMs);
+    const quality = judgeBreadQuality(
+      this.breadProcess.getStageRecords(elapsedMs),
+    );
+    const breadOutcome = resolveBreadOutcome(result.classification, quality);
+    const managerDialogue = getManagerDialogue(
+      result.classification,
+      breadOutcome,
+    );
     const scene = new TaskResultScene({
       task: this.task,
       elapsedMs,
       result,
+      breadOutcome,
+      managerDialogue,
       onRestart: () => this.showSetup(),
     });
     this.#replaceScene(scene);

@@ -24,8 +24,45 @@ test("task settings require a name and a positive whole number of minutes", () =
         taskName: "仕込み",
         targetMinutes: 25,
         targetMs: 1_500_000,
+        turningPoints: [],
       },
     },
+  );
+});
+
+test("turning point intervals must be positive and leave time for baking", () => {
+  const valid = validateTaskSettings({
+    taskName: "仕込み",
+    targetMinutes: "25",
+    turningPoints: [
+      { activity: "こね終わり", durationMinutes: "12" },
+      { activity: "発酵終了", durationMinutes: "8" },
+    ],
+  });
+
+  assert.equal(valid.ok, true);
+  assert.deepEqual(valid.value.turningPoints, [
+    {
+      activity: "こね終わり",
+      durationMinutes: 12,
+      durationMs: 720_000,
+    },
+    {
+      activity: "発酵終了",
+      durationMinutes: 8,
+      durationMs: 480_000,
+    },
+  ]);
+  assert.equal(
+    validateTaskSettings({
+      taskName: "仕込み",
+      targetMinutes: "25",
+      turningPoints: [
+        { activity: "こね終わり", durationMinutes: "15" },
+        { activity: "発酵終了", durationMinutes: "10" },
+      ],
+    }).ok,
+    false,
   );
 });
 
