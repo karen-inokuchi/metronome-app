@@ -12,7 +12,7 @@ const app = new Application();
 await app.init({
   antialias: true,
   autoDensity: true,
-  background: "#0f172a",
+  background: 0xe7d8b8,
   height: window.innerHeight,
   resolution: window.devicePixelRatio || 1,
   width: window.innerWidth,

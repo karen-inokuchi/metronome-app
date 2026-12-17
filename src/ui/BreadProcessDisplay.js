@@ -1,5 +1,13 @@
 import { Container, Graphics, Text } from "pixi.js";
 import { breadStage } from "../game/progression/BreadProcess.js";
+import {
+  drawBakerCharacter,
+  drawHandDrawnBun,
+} from "./storybookIllustrations.js";
+import {
+  storybookFontFamily,
+  storybookPalette,
+} from "./storybookTheme.js";
 
 const stageLabels = Object.freeze({
   [breadStage.kneading]: "こねています",
@@ -13,10 +21,10 @@ export class BreadProcessDisplay {
     this.stageText = new Text({
       text: "",
       style: {
-        fill: "#e2e8f0",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.ink,
+        fontFamily: storybookFontFamily,
         fontSize: 15,
-        fontWeight: "500",
+        fontWeight: "600",
       },
     });
     this.stageText.anchor.set(0.5);
@@ -25,13 +33,14 @@ export class BreadProcessDisplay {
     this.art.position.set(-198, 27);
     this.progressTrack = new Graphics()
       .roundRect(-168, 23, 300, 8, 4)
-      .fill({ color: 0x334155 });
+      .fill({ color: storybookPalette.paperInset })
+      .stroke({ color: storybookPalette.softInk, width: 0.8 });
     this.progressFill = new Graphics();
     this.progressText = new Text({
       text: "0%",
       style: {
-        fill: "#94a3b8",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.mutedInk,
+        fontFamily: storybookFontFamily,
         fontSize: 12,
       },
     });
@@ -66,7 +75,10 @@ export class BreadProcessDisplay {
       .clear()
       .roundRect(-168, 23, 300 * snapshot.progress, 8, 4)
       .fill({
-        color: snapshot.stage === breadStage.baking ? 0xf59e0b : 0x38bdf8,
+        color:
+          snapshot.stage === breadStage.baking
+            ? storybookPalette.orange
+            : storybookPalette.green,
       });
     this.#drawProcessArt(snapshot);
   }
@@ -77,50 +89,137 @@ export class BreadProcessDisplay {
     graphics.clear();
 
     if (snapshot.stage === breadStage.kneading) {
-      const bounce = Math.floor(snapshot.stageElapsedMs / 500) % 2 === 0 ? 0 : 3;
+      const bounce = Math.floor(snapshot.stageElapsedMs / 500) % 2 === 0 ? 0 : 2;
       graphics
-        .ellipse(0, 5 + bounce, 13, 8)
-        .fill({ color: 0xf2c078 });
-      graphics
-        .moveTo(-20, -8 + bounce)
-        .lineTo(-9, 0 + bounce)
-        .stroke({ color: 0xf8fafc, width: 4, cap: "round" });
-      graphics
-        .moveTo(20, -8 + bounce)
-        .lineTo(9, 0 + bounce)
-        .stroke({ color: 0xf8fafc, width: 4, cap: "round" });
+        .ellipse(23, 19 + bounce, 15, 3)
+        .fill({ color: storybookPalette.shadow, alpha: 0.22 });
+      drawBakerCharacter(graphics, {
+        x: -5,
+        y: 7 + bounce,
+        scale: 0.68,
+        pose: "kneading",
+      });
+      drawHandDrawnBun(graphics, {
+        x: 23,
+        y: 14 + bounce,
+        radiusX: 11,
+        radiusY: 7,
+        quality:
+          snapshot.stageOverrunMs > snapshot.stageDurationMs * 0.1
+            ? "hard"
+            : "perfect",
+      });
+      if (snapshot.stageOverrunMs > 0) {
+        graphics
+          .moveTo(15, 19 + bounce)
+          .lineTo(13, 22 + bounce)
+          .moveTo(28, 19 + bounce)
+          .lineTo(30, 21 + bounce)
+          .stroke({
+            color: storybookPalette.terracotta,
+            width: 1.3,
+            cap: "round",
+          });
+      }
       return;
     }
 
     if (snapshot.stage === breadStage.fermenting) {
+      const overproof = Math.min(
+        0.65,
+        snapshot.stageOverrunMs / Math.max(snapshot.stageDurationMs, 1),
+      );
+      const rise = 1 + progress * 0.35 + overproof;
       graphics
-        .ellipse(0, 3, 12 + progress * 5, 8 + progress * 6)
-        .fill({ color: 0xf2c078 });
+        .ellipse(0, 20, 20 * rise, 3.5)
+        .fill({ color: storybookPalette.shadow, alpha: 0.2 });
+      drawHandDrawnBun(graphics, {
+        x: 0,
+        y: 13,
+        radiusX: 13 * rise,
+        radiusY: 8 * rise,
+        quality:
+          snapshot.stageOverrunMs > snapshot.stageDurationMs * 0.1
+            ? "dry"
+            : "perfect",
+      });
       graphics
-        .ellipse(0, 3, 12 + progress * 5, 8 + progress * 6)
-        .stroke({ color: 0xf8d49a, width: 2 });
+        .circle(-9, -5, 1.3)
+        .fill({ color: storybookPalette.paperHighlight, alpha: 0.75 });
+      graphics
+        .circle(10, -3, 1.1)
+        .fill({ color: storybookPalette.paperHighlight, alpha: 0.75 });
       return;
     }
 
     graphics
-      .roundRect(-18, -15, 36, 32, 5)
-      .fill({ color: 0x334155 })
-      .stroke({ color: 0x64748b, width: 2 });
+      .roundRect(-20, -16, 40, 34, 6)
+      .fill({ color: storybookPalette.dustyBlue })
+      .stroke({ color: storybookPalette.ink, width: 2 });
     graphics
-      .roundRect(-12, -9, 24, 21, 4)
-      .fill({ color: 0x1e293b });
+      .roundRect(-14, -10, 28, 22, 4)
+      .fill({ color: storybookPalette.ink })
+      .stroke({ color: storybookPalette.paperHighlight, width: 1 });
+    const overbake = Math.min(
+      1,
+      snapshot.stageOverrunMs / Math.max(snapshot.stageDurationMs, 1),
+    );
+    const breadQuality =
+      snapshot.stageOverrunMs > snapshot.stageDurationMs * 0.1
+        ? "burnt"
+        : "perfect";
+    drawHandDrawnBun(graphics, {
+      x: 0,
+      y: 2,
+      radiusX: 8 + progress * 2,
+      radiusY: 5 + progress,
+      quality: breadQuality,
+    });
     graphics
-      .ellipse(0, 3, 8 + progress * 2, 5 + progress * 2)
-      .fill({ color: this.#bakedBreadColor(progress) });
+      .circle(16, -9, 1.5)
+      .fill({ color: storybookPalette.orange })
+      .stroke({ color: storybookPalette.ink, width: 0.8 });
+    graphics
+      .circle(16, -3, 1.5)
+      .fill({ color: storybookPalette.terracottaLight })
+      .stroke({ color: storybookPalette.ink, width: 0.8 });
+
+    if (overbake > 0) {
+      this.#drawSmoke(graphics, overbake);
+    }
   }
 
-  #bakedBreadColor(progress) {
-    const start = { red: 0xf2c078, green: 0xc07832, blue: 0x48 };
-    const end = { red: 0x9c, green: 0x49, blue: 0x24 };
-    const red = Math.round(start.red + (end.red - start.red) * progress);
-    const green = Math.round(start.green + (end.green - start.green) * progress);
-    const blue = Math.round(start.blue + (end.blue - start.blue) * progress);
-
-    return (red << 16) | (green << 8) | blue;
+  #drawSmoke(graphics, overbake) {
+    const puffAlpha = Math.min(0.82, 0.3 + overbake * 0.6);
+    graphics
+      .moveTo(-10, -14)
+      .lineTo(-13, -19)
+      .lineTo(-10, -24)
+      .moveTo(0, -14)
+      .lineTo(3, -20)
+      .lineTo(0, -26)
+      .moveTo(10, -14)
+      .lineTo(13, -19)
+      .lineTo(10, -24)
+      .stroke({
+        color: storybookPalette.smoke,
+        width: 2,
+        alpha: puffAlpha,
+        cap: "round",
+      });
+    for (const [x, y, radius] of [
+      [-13, -27, 2.8],
+      [0, -29, 3.2],
+      [13, -27, 2.8],
+    ]) {
+      graphics
+        .circle(x, y, radius)
+        .fill({ color: storybookPalette.smoke, alpha: puffAlpha * 0.48 })
+        .stroke({
+          color: storybookPalette.ink,
+          width: 0.7,
+          alpha: puffAlpha * 0.58,
+        });
+    }
   }
 }

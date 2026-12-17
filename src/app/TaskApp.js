@@ -9,12 +9,15 @@ import { classifyTaskTime } from "../game/time/classifyTaskTime.js";
 import { TaskResultScene } from "../scenes/TaskResultScene.js";
 import { TaskSetupScene } from "../scenes/TaskSetupScene.js";
 import { TaskTimerScene } from "../scenes/TaskTimerScene.js";
+import { StorybookBackdrop } from "../ui/StorybookBackdrop.js";
 
 export class TaskApp {
   constructor(app) {
     this.app = app;
+    this.backdrop = new StorybookBackdrop();
+    this.backdrop.resize(window.innerWidth, window.innerHeight);
     this.sceneRoot = new Container();
-    this.app.stage.addChild(this.sceneRoot);
+    this.app.stage.addChild(this.backdrop.container, this.sceneRoot);
     this.currentScene = null;
     this.turningPointAlarm = new TurningPointAlarm({
       onWarning: (message) => this.currentScene?.showAlarmWarning?.(message),
@@ -22,6 +25,7 @@ export class TaskApp {
 
     this.handleResize = () => {
       this.app.renderer.resize(window.innerWidth, window.innerHeight);
+      this.backdrop.resize(window.innerWidth, window.innerHeight);
       this.currentScene?.resize(window.innerWidth, window.innerHeight);
     };
     this.handleTick = () => this.currentScene?.update?.();
@@ -36,6 +40,7 @@ export class TaskApp {
     this.app.ticker.remove(this.handleTick);
     this.#replaceScene(null);
     this.turningPointAlarm.destroy();
+    this.backdrop.destroy();
     this.sceneRoot.destroy({ children: true });
   }
 
