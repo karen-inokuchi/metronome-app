@@ -1,4 +1,9 @@
 import { Container, Graphics, Rectangle, Text } from "pixi.js";
+import {
+  drawStorybookControl,
+  storybookFontFamily,
+  storybookPalette,
+} from "./storybookTheme.js";
 
 export function createButton({
   label,
@@ -12,27 +17,22 @@ export function createButton({
   const text = new Text({
     text: label,
     style: {
-      fill: primary ? "#0f172a" : "#e2e8f0",
-      fontFamily: "system-ui, sans-serif",
-      fontSize: primary ? 18 : 20,
-      fontWeight: primary ? "600" : "500",
+      fill: storybookPalette.paperHighlight,
+      fontFamily: storybookFontFamily,
+      fontSize: primary ? 18 : 19,
+      fontWeight: primary ? "700" : "600",
     },
   });
 
   const drawBackground = (hovered = false) => {
-    background
-      .clear()
-      .roundRect(0, 0, width, height, Math.min(14, height / 2))
-      .fill({
-        color: primary
-          ? hovered
-            ? 0x7dd3fc
-            : 0x38bdf8
-          : hovered
-            ? 0x334155
-            : 0x1e293b,
-      })
-      .stroke({ color: primary ? 0x38bdf8 : 0x475569, width: 1 });
+    drawStorybookControl(background, {
+      x: 0,
+      y: 0,
+      width,
+      height,
+      primary,
+      hovered,
+    });
   };
 
   drawBackground();

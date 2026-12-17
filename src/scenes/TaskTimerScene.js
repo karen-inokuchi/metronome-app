@@ -2,6 +2,11 @@ import { Container, Graphics, Text } from "pixi.js";
 import { BreadProcessDisplay } from "../ui/BreadProcessDisplay.js";
 import { createButton } from "../ui/createButton.js";
 import { formatDuration } from "../ui/formatDuration.js";
+import {
+  drawPaperPanel,
+  storybookFontFamily,
+  storybookPalette,
+} from "../ui/storybookTheme.js";
 
 export class TaskTimerScene {
   constructor({
@@ -23,39 +28,57 @@ export class TaskTimerScene {
     this.container.addChild(this.root);
 
     this.card = new Graphics();
-    this.taskNameText = this.#createText(task.taskName, 22, "#f8fafc", "700");
+    this.taskNameText = this.#createText(
+      task.taskName,
+      22,
+      storybookPalette.ink,
+      "700",
+    );
     this.taskNameText.anchor.set(0.5);
     this.taskNameText.position.set(0, -200);
 
     this.targetText = this.#createText(
       `目標 ${task.targetMinutes} 分`,
       16,
-      "#94a3b8",
+      storybookPalette.mutedInk,
     );
     this.targetText.anchor.set(0.5);
     this.targetText.position.set(0, -155);
 
-    this.elapsedText = this.#createText("00:00:00", 56, "#f8fafc", "600");
+    this.elapsedText = this.#createText(
+      "00:00:00",
+      56,
+      storybookPalette.ink,
+      "600",
+    );
     this.elapsedText.anchor.set(0.5);
     this.elapsedText.position.set(0, -68);
 
-    this.statusText = this.#createText("", 16, "#cbd5e1");
+    this.statusText = this.#createText("", 16, storybookPalette.softInk);
     this.statusText.anchor.set(0.5);
     this.statusText.position.set(0, 4);
 
     this.breadProcessDisplay = new BreadProcessDisplay();
     this.breadProcessDisplay.container.position.set(0, 37);
-    this.taskProgressLabel = this.#createText("タスクの進行", 12, "#94a3b8");
+    this.taskProgressLabel = this.#createText(
+      "タスクの進行",
+      12,
+      storybookPalette.mutedInk,
+    );
     this.taskProgressLabel.anchor.set(0.5);
     this.taskProgressLabel.position.set(0, this.hasTurningPoints ? 100 : 80);
 
-    this.turningPointText = this.#createText("", 13, "#fbbf24");
+    this.turningPointText = this.#createText(
+      "",
+      13,
+      storybookPalette.terracotta,
+    );
     this.turningPointText.anchor.set(0.5);
     this.turningPointText.position.set(0, 79);
     this.alarmWarningText = this.#createText(
       "",
       11,
-      "#fca5a5",
+      storybookPalette.terracotta,
     );
     this.alarmWarningText.anchor.set(0.5);
     this.alarmWarningText.position.set(0, 63);
@@ -121,11 +144,13 @@ export class TaskTimerScene {
     const scale = Math.min(1, (width - 32) / 520, (height - 32) / 430);
     this.root.scale.set(Math.max(0.5, scale));
     this.root.position.set(width / 2, height / 2);
-    this.card
-      .clear()
-      .roundRect(-260, -215, 520, 430, 24)
-      .fill({ color: 0x111f35 })
-      .stroke({ color: 0x263850, width: 1 });
+    drawPaperPanel(this.card, {
+      x: -260,
+      y: -215,
+      width: 520,
+      height: 430,
+      radius: 24,
+    });
     this.progressTrack
       .clear()
       .roundRect(
@@ -135,7 +160,7 @@ export class TaskTimerScene {
         10,
         5,
       )
-      .fill({ color: 0x334155 });
+      .fill({ color: storybookPalette.paperInset });
   }
 
   update() {
@@ -143,6 +168,7 @@ export class TaskTimerScene {
     const isPaused = this.timer.state === "paused";
     const displayedSecond = Math.floor(elapsedMs / 1000);
     const processSnapshot = this.breadProcess.getSnapshot(elapsedMs);
+    const animationFrame = Math.floor(processSnapshot.stageElapsedMs / 500);
     this.breadProcessDisplay.update(processSnapshot);
     if (processSnapshot.shouldPlayAlarm) {
       this.onAlarm?.();
@@ -163,7 +189,8 @@ export class TaskTimerScene {
     if (
       this.lastDisplayedSecond === displayedSecond &&
       this.lastPausedState === isPaused &&
-      this.lastDisplayedStage === processSnapshot.stage
+      this.lastDisplayedStage === processSnapshot.stage &&
+      this.lastAnimationFrame === animationFrame
     ) {
       return;
     }
@@ -171,21 +198,22 @@ export class TaskTimerScene {
     this.lastDisplayedSecond = displayedSecond;
     this.lastPausedState = isPaused;
     this.lastDisplayedStage = processSnapshot.stage;
+    this.lastAnimationFrame = animationFrame;
     const remainingMs = Math.max(0, this.task.targetMs - elapsedMs);
 
     this.elapsedText.text = formatDuration(elapsedMs);
     if (isPaused) {
       this.statusText.text = `一時停止中 · 残り ${formatDuration(remainingMs)}`;
-      this.statusText.style.fill = "#fbbf24";
+      this.statusText.style.fill = storybookPalette.orange;
       this.pauseButton.text.text = "再開";
     } else if (elapsedMs >= this.task.targetMs) {
       const overtimeMs = elapsedMs - this.task.targetMs;
       this.statusText.text = `目標時間を超過 · +${formatDuration(overtimeMs)}`;
-      this.statusText.style.fill = "#fca5a5";
+      this.statusText.style.fill = storybookPalette.terracotta;
       this.pauseButton.text.text = "一時停止";
     } else {
       this.statusText.text = `残り ${formatDuration(remainingMs)}`;
-      this.statusText.style.fill = "#cbd5e1";
+      this.statusText.style.fill = storybookPalette.softInk;
       this.pauseButton.text.text = "一時停止";
     }
 
@@ -194,7 +222,12 @@ export class TaskTimerScene {
     this.progressFill
       .clear()
       .roundRect(-190, progressY, 380 * progress, 10, 5)
-      .fill({ color: elapsedMs >= this.task.targetMs ? 0xf97316 : 0x38bdf8 });
+      .fill({
+        color:
+          elapsedMs >= this.task.targetMs
+            ? storybookPalette.terracotta
+            : storybookPalette.green,
+      });
   }
 
   showAlarmWarning(message) {
@@ -211,7 +244,7 @@ export class TaskTimerScene {
       text,
       style: {
         fill,
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: storybookFontFamily,
         fontSize,
         fontWeight,
       },

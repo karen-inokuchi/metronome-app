@@ -1,5 +1,10 @@
 import { Container, Graphics } from "pixi.js";
 import { breadOutcomeType } from "../game/progression/resolveBreadOutcome.js";
+import {
+  drawBakerCharacter,
+  drawHandDrawnBun,
+} from "./storybookIllustrations.js";
+import { storybookPalette } from "./storybookTheme.js";
 
 export class BreadOutcomeIllustration {
   constructor(outcome) {
@@ -10,71 +15,94 @@ export class BreadOutcomeIllustration {
     if (outcome.type === breadOutcomeType.home) {
       this.#drawHome();
     } else {
-      this.#drawBread(outcome.defects);
+      this.#drawBread(outcome);
     }
   }
 
   #drawHome() {
     this.graphics
-      .moveTo(-42, -4)
-      .lineTo(0, -34)
-      .lineTo(42, -4)
+      .ellipse(0, 29, 58, 8)
+      .fill({ color: storybookPalette.green, alpha: 0.4 });
+    this.graphics
+      .moveTo(-49, -10)
+      .lineTo(-4, -43)
+      .lineTo(43, -11)
       .closePath()
-      .fill({ color: 0xb45336 });
+      .fill({ color: storybookPalette.terracotta })
+      .stroke({ color: storybookPalette.ink, width: 2.2 });
     this.graphics
-      .roundRect(-34, -5, 68, 45, 4)
-      .fill({ color: 0xf2c078 });
+      .roundRect(-40, -11, 76, 43, 5)
+      .fill({ color: storybookPalette.paper })
+      .stroke({ color: storybookPalette.ink, width: 2 });
     this.graphics
-      .roundRect(-8, 14, 16, 26, 3)
-      .fill({ color: 0x7c4930 });
+      .roundRect(16, 7, 12, 24, 3)
+      .fill({ color: storybookPalette.dustyBlue })
+      .stroke({ color: storybookPalette.ink, width: 1.4 });
     this.graphics
-      .ellipse(50, 20, 12, 12)
-      .fill({ color: 0xf2c078 });
+      .roundRect(-29, -1, 16, 15, 3)
+      .fill({ color: storybookPalette.dustyBlueLight })
+      .stroke({ color: storybookPalette.ink, width: 1.2 });
     this.graphics
-      .ellipse(50, 20, 12, 12)
-      .stroke({ color: 0xe2e8f0, width: 2 });
+      .moveTo(-21, -1)
+      .lineTo(-21, 14)
+      .moveTo(-29, 6)
+      .lineTo(-13, 6)
+      .stroke({ color: storybookPalette.paperHighlight, width: 1.2 });
+    drawBakerCharacter(this.graphics, {
+      x: -9,
+      y: 29,
+      scale: 1.15,
+      pose: "idle",
+    });
+    drawHandDrawnBun(this.graphics, {
+      x: 45,
+      y: 25,
+      radiusX: 10,
+      radiusY: 7,
+    });
   }
 
-  #drawBread(defects) {
-    const color = defects.includes("burnt")
-      ? 0x493027
-      : defects.includes("dry")
-        ? 0xd8ae78
-        : defects.includes("hard")
-          ? 0xc07832
-          : 0xf2c078;
+  #drawBread(outcome) {
+    const defects = outcome.defects;
+    this.graphics
+      .ellipse(0, 29, 49, 7)
+      .fill({ color: storybookPalette.shadow, alpha: 0.22 });
+    drawHandDrawnBun(this.graphics, {
+      x: 0,
+      y: 6,
+      radiusX: 43,
+      radiusY: 26,
+      quality: outcome.quality,
+    });
 
-    this.graphics
-      .ellipse(0, 7, 42, 25)
-      .fill({ color })
-      .stroke({ color: 0xf8d49a, width: 2 });
-    this.graphics
-      .moveTo(-12, 2)
-      .lineTo(-7, -7)
-      .lineTo(-2, 2)
-      .stroke({ color: 0xffe6bd, width: 3, cap: "round" });
-    this.graphics
-      .moveTo(3, 1)
-      .lineTo(8, -8)
-      .lineTo(13, 1)
-      .stroke({ color: 0xffe6bd, width: 3, cap: "round" });
-
-    if (defects.includes("burnt")) {
+    if (outcome.quality.includes("burnt")) {
       this.graphics
-        .moveTo(-22, -24)
-        .lineTo(-16, -33)
-        .lineTo(-20, -40)
-        .stroke({ color: 0x94a3b8, width: 3, cap: "round" });
+        .moveTo(-28, -25)
+        .lineTo(-33, -34)
+        .lineTo(-27, -42)
+        .moveTo(-5, -24)
+        .lineTo(-1, -35)
+        .lineTo(-7, -44)
+        .moveTo(20, -25)
+        .lineTo(25, -34)
+        .lineTo(20, -42)
+        .stroke({
+          color: storybookPalette.smoke,
+          width: 3,
+          cap: "round",
+        });
+    } else if (defects.includes("hard") || defects.includes("dry")) {
       this.graphics
-        .moveTo(0, -26)
-        .lineTo(6, -36)
-        .lineTo(2, -44)
-        .stroke({ color: 0x94a3b8, width: 3, cap: "round" });
-      this.graphics
-        .moveTo(22, -24)
-        .lineTo(28, -33)
-        .lineTo(24, -40)
-        .stroke({ color: 0x94a3b8, width: 3, cap: "round" });
+        .moveTo(-31, -24)
+        .lineTo(-28, -17)
+        .lineTo(-21, -21)
+        .moveTo(26, -18)
+        .lineTo(31, -25)
+        .stroke({
+          color: storybookPalette.paperHighlight,
+          width: 1.4,
+          alpha: 0.75,
+        });
     }
   }
 }

@@ -1,4 +1,9 @@
 import { Container, Graphics, Rectangle, Text } from "pixi.js";
+import {
+  drawPaperField,
+  storybookFontFamily,
+  storybookPalette,
+} from "./storybookTheme.js";
 
 export class PixiTextInput {
   #input;
@@ -15,10 +20,10 @@ export class PixiTextInput {
     const labelText = new Text({
       text: label,
       style: {
-        fill: "#cbd5e1",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.softInk,
+        fontFamily: storybookFontFamily,
         fontSize: 15,
-        fontWeight: "500",
+        fontWeight: "600",
       },
     });
     labelText.position.set(0, 0);
@@ -27,8 +32,8 @@ export class PixiTextInput {
     this.#valueText = new Text({
       text: value || placeholder,
       style: {
-        fill: value ? "#f8fafc" : "#64748b",
-        fontFamily: "system-ui, sans-serif",
+        fill: value ? storybookPalette.ink : storybookPalette.mutedInk,
+        fontFamily: storybookFontFamily,
         fontSize: 17,
       },
     });
@@ -88,10 +93,14 @@ export class PixiTextInput {
     this.#width = width;
     this.container.hitArea = new Rectangle(0, 20, width, 62);
     this.background
-      .clear()
-      .roundRect(0, 28, width, 52, 12)
-      .fill({ color: 0x1e293b })
-      .stroke({ color: this.#focused ? 0x38bdf8 : 0x475569, width: 1 });
+      .clear();
+    drawPaperField(this.background, {
+      x: 0,
+      y: 28,
+      width,
+      height: 52,
+      focused: this.#focused,
+    });
   }
 
   destroy() {
@@ -120,6 +129,8 @@ export class PixiTextInput {
   #renderValue() {
     const hasValue = this.#input.value.length > 0;
     this.#valueText.text = hasValue ? this.#input.value : this.#placeholder;
-    this.#valueText.style.fill = hasValue ? "#f8fafc" : "#64748b";
+    this.#valueText.style.fill = hasValue
+      ? storybookPalette.ink
+      : storybookPalette.mutedInk;
   }
 }

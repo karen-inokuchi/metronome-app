@@ -2,6 +2,11 @@ import { Container, Graphics, Text } from "pixi.js";
 import { validateTaskSettings } from "../game/tasks/taskSettings.js";
 import { createButton } from "../ui/createButton.js";
 import { PixiTextInput } from "../ui/PixiTextInput.js";
+import {
+  drawPaperPanel,
+  storybookFontFamily,
+  storybookPalette,
+} from "../ui/storybookTheme.js";
 
 export class TaskSetupScene {
   constructor({ onStart }) {
@@ -13,8 +18,8 @@ export class TaskSetupScene {
     this.title = new Text({
       text: "パン屋のタスクタイマー",
       style: {
-        fill: "#f8fafc",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.ink,
+        fontFamily: storybookFontFamily,
         fontSize: 27,
         fontWeight: "700",
       },
@@ -24,8 +29,8 @@ export class TaskSetupScene {
     this.subtitle = new Text({
       text: "今日の作業を決めて、時間を計ろう",
       style: {
-        fill: "#94a3b8",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.softInk,
+        fontFamily: storybookFontFamily,
         fontSize: 15,
       },
     });
@@ -62,18 +67,18 @@ export class TaskSetupScene {
     this.turningPointLabel = new Text({
       text: "ターニングポイント（任意・最大2つ）",
       style: {
-        fill: "#cbd5e1",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.softInk,
+        fontFamily: storybookFontFamily,
         fontSize: 15,
-        fontWeight: "500",
+        fontWeight: "600",
       },
     });
     this.turningPointLabel.position.set(-220, -48);
     this.turningPointCountText = new Text({
       text: "0 / 2",
       style: {
-        fill: "#94a3b8",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.mutedInk,
+        fontFamily: storybookFontFamily,
         fontSize: 14,
       },
     });
@@ -133,8 +138,8 @@ export class TaskSetupScene {
     this.errorText = new Text({
       text: "",
       style: {
-        fill: "#fca5a5",
-        fontFamily: "system-ui, sans-serif",
+        fill: storybookPalette.terracotta,
+        fontFamily: storybookFontFamily,
         fontSize: 14,
         align: "center",
         wordWrap: true,
@@ -181,11 +186,13 @@ export class TaskSetupScene {
     );
     this.root.scale.set(Math.max(0.5, scale));
     this.root.position.set(width / 2, height / 2);
-    this.card
-      .clear()
-      .roundRect(-260, -this.cardHeight / 2, 520, this.cardHeight, 24)
-      .fill({ color: 0x111f35 })
-      .stroke({ color: 0x263850, width: 1 });
+    drawPaperPanel(this.card, {
+      x: -260,
+      y: -this.cardHeight / 2,
+      width: 520,
+      height: this.cardHeight,
+      radius: 24,
+    });
   }
 
   destroy() {

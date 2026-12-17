@@ -4,27 +4,32 @@ import { breadQualityLabel } from "../game/progression/judgeBreadQuality.js";
 import { createButton } from "../ui/createButton.js";
 import { BreadOutcomeIllustration } from "../ui/BreadOutcomeIllustration.js";
 import { formatDuration } from "../ui/formatDuration.js";
+import {
+  drawPaperPanel,
+  storybookFontFamily,
+  storybookPalette,
+} from "../ui/storybookTheme.js";
 
 const resultLabels = Object.freeze({
   [taskTimeClass.early]: {
     title: "目標より早く終了",
-    color: "#7dd3fc",
+    color: storybookPalette.dustyBlue,
   },
   [taskTimeClass.onTime]: {
     title: "予定時間内に終了",
-    color: "#86efac",
+    color: storybookPalette.green,
   },
   [taskTimeClass.late]: {
     title: "目標時間を超過",
-    color: "#fca5a5",
+    color: storybookPalette.terracotta,
   },
 });
 
 const dialogueColors = Object.freeze({
-  gentle: "#7dd3fc",
-  happy: "#86efac",
-  concerned: "#fbbf24",
-  angry: "#fca5a5",
+  gentle: storybookPalette.dustyBlue,
+  happy: storybookPalette.green,
+  concerned: storybookPalette.orange,
+  angry: storybookPalette.terracotta,
 });
 
 export class TaskResultScene {
@@ -40,16 +45,29 @@ export class TaskResultScene {
     this.root = new Container();
     this.container.addChild(this.root);
 
-    const card = new Graphics()
-      .roundRect(-260, -260, 520, 520, 24)
-      .fill({ color: 0x111f35 })
-      .stroke({ color: 0x263850, width: 1 });
+    const card = new Graphics();
+    drawPaperPanel(card, {
+      x: -260,
+      y: -260,
+      width: 520,
+      height: 520,
+      radius: 24,
+    });
     const outcome = resultLabels[result.classification];
-    const title = this.#createText(outcome.title, 26, outcome.color, "700");
+    const title = this.#createText(
+      outcome.title,
+      26,
+      outcome.color,
+      "700",
+    );
     title.anchor.set(0.5);
     title.position.set(0, -218);
 
-    const taskName = this.#createText(`「${task.taskName}」`, 19, "#f8fafc");
+    const taskName = this.#createText(
+      `「${task.taskName}」`,
+      19,
+      storybookPalette.ink,
+    );
     taskName.anchor.set(0.5);
     taskName.position.set(0, -174);
 
@@ -67,7 +85,9 @@ export class TaskResultScene {
     const breadQuality = this.#createText(
       breadQualityLabel[breadOutcome.quality],
       17,
-      breadOutcome.quality === "burnt" ? "#fca5a5" : "#f2c078",
+      breadOutcome.quality.includes("burnt")
+        ? storybookPalette.terracotta
+        : storybookPalette.orange,
       "600",
     );
     breadQuality.anchor.set(0.5);
@@ -76,7 +96,7 @@ export class TaskResultScene {
     const elapsed = this.#createText(
       `実際の時間  ${formatDuration(elapsedMs)}`,
       17,
-      "#e2e8f0",
+      storybookPalette.ink,
     );
     elapsed.anchor.set(0.5);
     elapsed.position.set(0, 83);
@@ -84,7 +104,7 @@ export class TaskResultScene {
     const target = this.#createText(
       `目標時間  ${task.targetMinutes} 分`,
       17,
-      "#94a3b8",
+      storybookPalette.softInk,
     );
     target.anchor.set(0.5);
     target.position.set(0, 119);
@@ -94,7 +114,7 @@ export class TaskResultScene {
     const difference = this.#createText(
       `目標との差  ${differenceSign}${formatDuration(Math.abs(result.differenceMs))}`,
       15,
-      "#94a3b8",
+      storybookPalette.mutedInk,
     );
     difference.anchor.set(0.5);
     difference.position.set(0, 155);
@@ -138,7 +158,7 @@ export class TaskResultScene {
       text,
       style: {
         fill,
-        fontFamily: "system-ui, sans-serif",
+        fontFamily: storybookFontFamily,
         fontSize,
         fontWeight,
       },
