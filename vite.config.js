@@ -10,7 +10,6 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: resolve(projectRoot, "index.html"),
-        metronome: resolve(projectRoot, "src/metronome.html"),
       },
     },
   },
