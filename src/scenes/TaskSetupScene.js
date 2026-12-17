@@ -20,7 +20,6 @@ export class TaskSetupScene {
       },
     });
     this.title.anchor.set(0.5);
-    this.title.position.set(0, -235);
 
     this.subtitle = new Text({
       text: "今日の作業を決めて、時間を計ろう",
@@ -31,13 +30,11 @@ export class TaskSetupScene {
       },
     });
     this.subtitle.anchor.set(0.5);
-    this.subtitle.position.set(0, -195);
 
     this.taskNameInput = new PixiTextInput({
       label: "タスク名",
       placeholder: "例：新商品の仕込み",
     });
-    this.taskNameInput.container.position.set(-205, -145);
     this.taskNameInput.resize(410);
 
     this.targetInput = new PixiTextInput({
@@ -45,7 +42,7 @@ export class TaskSetupScene {
       value: "25",
       inputMode: "numeric",
     });
-    this.targetInput.container.position.set(-65, -38);
+    this.targetInput.container.position.set(-65, -132);
     this.targetInput.resize(130);
 
     this.decrementButton = createButton({
@@ -54,7 +51,6 @@ export class TaskSetupScene {
       height: 48,
       onPress: () => this.#changeTarget(-1),
     });
-    this.decrementButton.container.position.set(-135, 0);
 
     this.incrementButton = createButton({
       label: "+",
@@ -62,7 +58,77 @@ export class TaskSetupScene {
       height: 48,
       onPress: () => this.#changeTarget(1),
     });
-    this.incrementButton.container.position.set(87, 0);
+
+    this.turningPointLabel = new Text({
+      text: "ターニングポイント（任意・最大2つ）",
+      style: {
+        fill: "#cbd5e1",
+        fontFamily: "system-ui, sans-serif",
+        fontSize: 15,
+        fontWeight: "500",
+      },
+    });
+    this.turningPointLabel.position.set(-220, -48);
+    this.turningPointCountText = new Text({
+      text: "0 / 2",
+      style: {
+        fill: "#94a3b8",
+        fontFamily: "system-ui, sans-serif",
+        fontSize: 14,
+      },
+    });
+    this.turningPointCountText.anchor.set(1, 0);
+    this.turningPointCountText.position.set(220, -48);
+
+    this.addTurningPointButton = createButton({
+      label: "区切りを追加",
+      width: 155,
+      height: 40,
+      onPress: () => this.#setTurningPointCount(this.turningPointCount + 1),
+    });
+    this.addTurningPointButton.container.position.set(-195, -26);
+    this.removeTurningPointButton = createButton({
+      label: "最後を削除",
+      width: 155,
+      height: 40,
+      onPress: () => this.#setTurningPointCount(this.turningPointCount - 1),
+    });
+    this.removeTurningPointButton.container.position.set(40, -26);
+
+    const defaultTargetMinutes = Number.parseInt(this.targetInput.value, 10);
+    const firstInterval = Math.max(1, Math.floor(defaultTargetMinutes / 2));
+    const secondInterval = Math.max(1, Math.floor(defaultTargetMinutes / 3));
+    this.turningPointRows = [
+      {
+        activityInput: new PixiTextInput({
+          label: "第1区間の作業",
+          value: "こね終わり",
+          placeholder: "例：こね終わり",
+        }),
+        durationInput: new PixiTextInput({
+          label: "時間（分）",
+          value: String(firstInterval),
+          inputMode: "numeric",
+        }),
+      },
+      {
+        activityInput: new PixiTextInput({
+          label: "第2区間の作業",
+          value: "発酵終了",
+          placeholder: "例：発酵終了",
+        }),
+        durationInput: new PixiTextInput({
+          label: "時間（分）",
+          value: String(secondInterval),
+          inputMode: "numeric",
+        }),
+      },
+    ];
+    this.turningPointRows.forEach((row) => {
+      row.activityInput.resize(250);
+      row.durationInput.resize(95);
+    });
+    this.turningPointCount = 0;
 
     this.errorText = new Text({
       text: "",
@@ -76,7 +142,6 @@ export class TaskSetupScene {
       },
     });
     this.errorText.anchor.set(0.5);
-    this.errorText.position.set(0, 78);
 
     this.startButton = createButton({
       label: "タスクを開始",
@@ -85,7 +150,6 @@ export class TaskSetupScene {
       primary: true,
       onPress: () => this.#startTask(onStart),
     });
-    this.startButton.container.position.set(-110, 125);
 
     this.root.addChild(
       this.card,
@@ -95,19 +159,31 @@ export class TaskSetupScene {
       this.targetInput.container,
       this.decrementButton.container,
       this.incrementButton.container,
+      this.turningPointLabel,
+      this.turningPointCountText,
+      this.addTurningPointButton.container,
+      this.removeTurningPointButton.container,
       this.errorText,
       this.startButton.container,
     );
+    for (const row of this.turningPointRows) {
+      this.root.addChild(row.activityInput.container, row.durationInput.container);
+    }
+    this.#setTurningPointCount(0);
     this.resize(window.innerWidth, window.innerHeight);
   }
 
   resize(width, height) {
-    const scale = Math.min(1, (width - 32) / 520, (height - 32) / 560);
+    const scale = Math.min(
+      1,
+      (width - 32) / 520,
+      (height - 32) / this.cardHeight,
+    );
     this.root.scale.set(Math.max(0.5, scale));
     this.root.position.set(width / 2, height / 2);
     this.card
       .clear()
-      .roundRect(-260, -280, 520, 560, 24)
+      .roundRect(-260, -this.cardHeight / 2, 520, this.cardHeight, 24)
       .fill({ color: 0x111f35 })
       .stroke({ color: 0x263850, width: 1 });
   }
@@ -115,6 +191,10 @@ export class TaskSetupScene {
   destroy() {
     this.taskNameInput.destroy();
     this.targetInput.destroy();
+    for (const row of this.turningPointRows) {
+      row.activityInput.destroy();
+      row.durationInput.destroy();
+    }
     this.container.destroy({ children: true });
   }
 
@@ -129,6 +209,12 @@ export class TaskSetupScene {
     const result = validateTaskSettings({
       taskName: this.taskNameInput.value,
       targetMinutes: this.targetInput.value,
+      turningPoints: this.turningPointRows
+        .slice(0, this.turningPointCount)
+        .map((row) => ({
+          activity: row.activityInput.value,
+          durationMinutes: row.durationInput.value,
+        })),
     });
 
     if (!result.ok) {
@@ -138,5 +224,86 @@ export class TaskSetupScene {
 
     this.errorText.text = "";
     onStart(result.value);
+  }
+
+  #setTurningPointCount(count) {
+    this.turningPointCount = Math.max(0, Math.min(2, count));
+    this.turningPointRows.forEach((row, index) => {
+      const isVisible = index < this.turningPointCount;
+      row.activityInput.container.visible = isVisible;
+      row.durationInput.container.visible = isVisible;
+      row.activityInput.setEnabled(isVisible);
+      row.durationInput.setEnabled(isVisible);
+    });
+    this.turningPointCountText.text = `${this.turningPointCount} / 2`;
+    this.addTurningPointButton.container.visible = this.turningPointCount < 2;
+    this.removeTurningPointButton.container.visible = this.turningPointCount > 0;
+    const layouts = [
+      {
+        height: 520,
+        title: -245,
+        subtitle: -210,
+        taskName: -170,
+        target: -76,
+        targetButtons: -32,
+        turningPointLabel: 20,
+        turningPointButtons: 42,
+        firstRow: 0,
+        error: 110,
+        startButton: 150,
+      },
+      {
+        height: 610,
+        title: -280,
+        subtitle: -245,
+        taskName: -205,
+        target: -110,
+        targetButtons: -66,
+        turningPointLabel: -15,
+        turningPointButtons: 5,
+        firstRow: 55,
+        error: 171,
+        startButton: 215,
+      },
+      {
+        height: 700,
+        title: -310,
+        subtitle: -275,
+        taskName: -232,
+        target: -132,
+        targetButtons: -88,
+        turningPointLabel: -48,
+        turningPointButtons: -26,
+        firstRow: 25,
+        error: 231,
+        startButton: 278,
+      },
+    ];
+    const layout = layouts[this.turningPointCount];
+    this.cardHeight = layout.height;
+    this.title.position.set(0, layout.title);
+    this.subtitle.position.set(0, layout.subtitle);
+    this.taskNameInput.container.position.set(-205, layout.taskName);
+    this.targetInput.container.position.set(-65, layout.target);
+    this.decrementButton.container.position.set(-135, layout.targetButtons);
+    this.incrementButton.container.position.set(87, layout.targetButtons);
+    this.turningPointLabel.position.set(-220, layout.turningPointLabel);
+    this.turningPointCountText.position.set(220, layout.turningPointLabel);
+    this.addTurningPointButton.container.position.set(
+      -195,
+      layout.turningPointButtons,
+    );
+    this.removeTurningPointButton.container.position.set(
+      40,
+      layout.turningPointButtons,
+    );
+    this.turningPointRows.forEach((row, index) => {
+      const y = layout.firstRow + index * 88;
+      row.activityInput.container.position.set(-220, y);
+      row.durationInput.container.position.set(105, y);
+    });
+    this.errorText.position.set(0, layout.error);
+    this.startButton.container.position.set(-110, layout.startButton);
+    this.resize(window.innerWidth, window.innerHeight);
   }
 }

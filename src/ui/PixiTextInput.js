@@ -74,6 +74,16 @@ export class PixiTextInput {
     this.#renderValue();
   }
 
+  setEnabled(enabled) {
+    if (!enabled && this.#focused) {
+      this.#input.blur();
+    }
+
+    this.#input.disabled = !enabled;
+    this.#input.tabIndex = enabled ? 0 : -1;
+    this.#input.setAttribute("aria-hidden", String(!enabled));
+  }
+
   resize(width) {
     this.#width = width;
     this.container.hitArea = new Rectangle(0, 20, width, 62);
