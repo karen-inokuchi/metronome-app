@@ -1,11 +1,13 @@
 import { Container, Graphics, Text } from "pixi.js";
+import { BreadProcessDisplay } from "../ui/BreadProcessDisplay.js";
 import { createButton } from "../ui/createButton.js";
 import { formatDuration } from "../ui/formatDuration.js";
 
 export class TaskTimerScene {
-  constructor({ task, timer, onTogglePause, onFinish }) {
+  constructor({ task, timer, breadProcess, onTogglePause, onFinish }) {
     this.task = task;
     this.timer = timer;
+    this.breadProcess = breadProcess;
     this.container = new Container();
     this.root = new Container();
     this.container.addChild(this.root);
@@ -31,6 +33,12 @@ export class TaskTimerScene {
     this.statusText.anchor.set(0.5);
     this.statusText.position.set(0, 4);
 
+    this.breadProcessDisplay = new BreadProcessDisplay();
+    this.breadProcessDisplay.container.position.set(0, 37);
+    this.taskProgressLabel = this.#createText("タスクの進行", 12, "#94a3b8");
+    this.taskProgressLabel.anchor.set(0.5);
+    this.taskProgressLabel.position.set(0, 80);
+
     this.progressTrack = new Graphics();
     this.progressFill = new Graphics();
 
@@ -40,7 +48,7 @@ export class TaskTimerScene {
       height: 54,
       onPress: onTogglePause,
     });
-    this.pauseButton.container.position.set(-170, 105);
+    this.pauseButton.container.position.set(-170, 125);
 
     this.finishButton = createButton({
       label: "タスクを終了",
@@ -49,7 +57,7 @@ export class TaskTimerScene {
       primary: true,
       onPress: onFinish,
     });
-    this.finishButton.container.position.set(0, 105);
+    this.finishButton.container.position.set(0, 125);
 
     this.root.addChild(
       this.card,
@@ -57,6 +65,8 @@ export class TaskTimerScene {
       this.targetText,
       this.elapsedText,
       this.statusText,
+      this.breadProcessDisplay.container,
+      this.taskProgressLabel,
       this.progressTrack,
       this.progressFill,
       this.pauseButton.container,
@@ -77,7 +87,7 @@ export class TaskTimerScene {
       .stroke({ color: 0x263850, width: 1 });
     this.progressTrack
       .clear()
-      .roundRect(-190, 31, 380, 10, 5)
+      .roundRect(-190, 98, 380, 10, 5)
       .fill({ color: 0x334155 });
   }
 
@@ -85,16 +95,20 @@ export class TaskTimerScene {
     const elapsedMs = this.timer.getElapsedMs();
     const isPaused = this.timer.state === "paused";
     const displayedSecond = Math.floor(elapsedMs / 1000);
+    const processSnapshot = this.breadProcess.getSnapshot(elapsedMs);
+    this.breadProcessDisplay.update(processSnapshot);
 
     if (
       this.lastDisplayedSecond === displayedSecond &&
-      this.lastPausedState === isPaused
+      this.lastPausedState === isPaused &&
+      this.lastDisplayedStage === processSnapshot.stage
     ) {
       return;
     }
 
     this.lastDisplayedSecond = displayedSecond;
     this.lastPausedState = isPaused;
+    this.lastDisplayedStage = processSnapshot.stage;
     const remainingMs = Math.max(0, this.task.targetMs - elapsedMs);
 
     this.elapsedText.text = formatDuration(elapsedMs);
@@ -116,7 +130,7 @@ export class TaskTimerScene {
     const progress = Math.min(elapsedMs / this.task.targetMs, 1);
     this.progressFill
       .clear()
-      .roundRect(-190, 31, 380 * progress, 10, 5)
+      .roundRect(-190, 98, 380 * progress, 10, 5)
       .fill({ color: elapsedMs >= this.task.targetMs ? 0xf97316 : 0x38bdf8 });
   }
 

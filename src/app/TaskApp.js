@@ -1,4 +1,5 @@
 import { Container } from "pixi.js";
+import { BreadProcess } from "../game/progression/BreadProcess.js";
 import { TaskTimer } from "../game/time/TaskTimer.js";
 import { classifyTaskTime } from "../game/time/classifyTaskTime.js";
 import { TaskResultScene } from "../scenes/TaskResultScene.js";
@@ -40,6 +41,7 @@ export class TaskApp {
   startTask(task) {
     this.task = task;
     this.timer = new TaskTimer();
+    this.breadProcess = new BreadProcess(task.targetMs);
     this.timer.start();
     this.showTimer();
   }
@@ -48,6 +50,7 @@ export class TaskApp {
     const scene = new TaskTimerScene({
       task: this.task,
       timer: this.timer,
+      breadProcess: this.breadProcess,
       onTogglePause: () => this.#togglePause(),
       onFinish: () => this.#finishTask(),
     });
