@@ -12,8 +12,9 @@ import { TaskTimerScene } from "../scenes/TaskTimerScene.js";
 import { StorybookBackdrop } from "../ui/StorybookBackdrop.js";
 
 export class TaskApp {
-  constructor(app) {
+  constructor(app, assetManager) {
     this.app = app;
+    this.assetManager = assetManager;
     this.backdrop = new StorybookBackdrop();
     this.backdrop.resize(window.innerWidth, window.innerHeight);
     this.sceneRoot = new Container();
@@ -67,6 +68,7 @@ export class TaskApp {
       task: this.task,
       timer: this.timer,
       breadProcess: this.breadProcess,
+      assetManager: this.assetManager,
       onTogglePause: () => this.#togglePause(),
       onCompleteTurningPoint: () => {
         this.breadProcess.completeTurningPoint(this.timer.getElapsedMs());

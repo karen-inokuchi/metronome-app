@@ -86,15 +86,22 @@ export function drawPaperPanel(
 
 export function drawStorybookControl(
   graphics,
-  { x, y, width, height, primary, hovered = false },
+  { x, y, width, height, primary, outlined = false, hovered = false },
 ) {
-  const fill = primary
+  const fill = outlined
     ? hovered
-      ? storybookPalette.terracottaLight
-      : storybookPalette.terracotta
-    : hovered
-      ? storybookPalette.dustyBlueLight
-      : storybookPalette.dustyBlue;
+      ? storybookPalette.paperHighlight
+      : storybookPalette.paper
+    : primary
+      ? hovered
+        ? storybookPalette.terracottaLight
+        : storybookPalette.terracotta
+      : hovered
+        ? storybookPalette.dustyBlueLight
+        : storybookPalette.dustyBlue;
+  const borderColor = outlined
+    ? storybookPalette.terracotta
+    : storybookPalette.ink;
   const radius = Math.min(14, height / 2);
 
   graphics.clear();
@@ -104,7 +111,7 @@ export function drawStorybookControl(
   graphics
     .roundRect(x, y, width, height, radius)
     .fill({ color: fill })
-    .stroke({ color: storybookPalette.ink, width: 2 });
+    .stroke({ color: borderColor, width: outlined ? 2.5 : 2 });
   graphics
     .roundRect(x + 2, y + 2, width - 4, height - 4, Math.max(3, radius - 2))
     .stroke({ color: storybookPalette.paperHighlight, width: 1, alpha: 0.52 });

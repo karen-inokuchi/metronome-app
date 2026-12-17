@@ -1,5 +1,6 @@
 import { Application } from "pixi.js";
 import { TaskApp } from "./app/TaskApp.js";
+import { AssetManager } from "./assets/AssetManager.js";
 
 const mountPoint = document.querySelector("#app");
 
@@ -19,4 +20,6 @@ await app.init({
 });
 
 mountPoint.appendChild(app.canvas);
-new TaskApp(app);
+const assetManager = new AssetManager(app.renderer);
+await assetManager.load();
+new TaskApp(app, assetManager);
