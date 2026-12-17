@@ -1,6 +1,8 @@
 import { Container } from "pixi.js";
 import { TurningPointAlarm } from "../game/audio/TurningPointAlarm.js";
 import { BreadProcess } from "../game/progression/BreadProcess.js";
+import { judgeBreadQuality } from "../game/progression/judgeBreadQuality.js";
+import { resolveBreadOutcome } from "../game/progression/resolveBreadOutcome.js";
 import { TaskTimer } from "../game/time/TaskTimer.js";
 import { classifyTaskTime } from "../game/time/classifyTaskTime.js";
 import { TaskResultScene } from "../scenes/TaskResultScene.js";
@@ -85,10 +87,15 @@ export class TaskApp {
   #finishTask() {
     const elapsedMs = this.timer.finish();
     const result = classifyTaskTime(elapsedMs, this.task.targetMs);
+    const quality = judgeBreadQuality(
+      this.breadProcess.getStageRecords(elapsedMs),
+    );
+    const breadOutcome = resolveBreadOutcome(result.classification, quality);
     const scene = new TaskResultScene({
       task: this.task,
       elapsedMs,
       result,
+      breadOutcome,
       onRestart: () => this.showSetup(),
     });
     this.#replaceScene(scene);
