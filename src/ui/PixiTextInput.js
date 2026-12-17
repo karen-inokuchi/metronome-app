@@ -1,0 +1,115 @@
+import { Container, Graphics, Rectangle, Text } from "pixi.js";
+
+export class PixiTextInput {
+  #input;
+  #valueText;
+  #placeholder;
+  #focused = false;
+  #onInput;
+  #width = 320;
+
+  constructor({ label, value = "", placeholder = "", inputMode = "text" }) {
+    this.container = new Container();
+    this.#placeholder = placeholder;
+
+    const labelText = new Text({
+      text: label,
+      style: {
+        fill: "#cbd5e1",
+        fontFamily: "system-ui, sans-serif",
+        fontSize: 15,
+        fontWeight: "500",
+      },
+    });
+    labelText.position.set(0, 0);
+
+    this.background = new Graphics();
+    this.#valueText = new Text({
+      text: value || placeholder,
+      style: {
+        fill: value ? "#f8fafc" : "#64748b",
+        fontFamily: "system-ui, sans-serif",
+        fontSize: 17,
+      },
+    });
+    this.#valueText.position.set(16, 43);
+    this.container.addChild(labelText, this.background, this.#valueText);
+
+    this.#input = document.createElement("input");
+    this.#input.type = "text";
+    this.#input.value = value;
+    this.#input.inputMode = inputMode;
+    this.#input.autocomplete = "off";
+    this.#input.setAttribute("aria-label", label);
+    Object.assign(this.#input.style, {
+      position: "fixed",
+      top: "0",
+      left: "0",
+      width: "1px",
+      height: "1px",
+      padding: "0",
+      border: "0",
+      opacity: "0",
+      pointerEvents: "none",
+    });
+    document.body.appendChild(this.#input);
+
+    this.#onInput = () => this.#renderValue();
+    this.#input.addEventListener("input", this.#onInput);
+    this.#input.addEventListener("focus", this.#handleFocus);
+    this.#input.addEventListener("blur", this.#handleBlur);
+    this.container.eventMode = "static";
+    this.container.cursor = "text";
+    this.container.hitArea = new Rectangle(0, 20, 320, 62);
+    this.container.on("pointertap", this.#focusInput);
+    this.resize(320);
+  }
+
+  get value() {
+    return this.#input.value;
+  }
+
+  setValue(value) {
+    this.#input.value = String(value);
+    this.#renderValue();
+  }
+
+  resize(width) {
+    this.#width = width;
+    this.container.hitArea = new Rectangle(0, 20, width, 62);
+    this.background
+      .clear()
+      .roundRect(0, 28, width, 52, 12)
+      .fill({ color: 0x1e293b })
+      .stroke({ color: this.#focused ? 0x38bdf8 : 0x475569, width: 1 });
+  }
+
+  destroy() {
+    this.#input.removeEventListener("input", this.#onInput);
+    this.#input.removeEventListener("focus", this.#handleFocus);
+    this.#input.removeEventListener("blur", this.#handleBlur);
+    this.container.off("pointertap", this.#focusInput);
+    this.#input.remove();
+    this.container.destroy({ children: true });
+  }
+
+  #focusInput = () => {
+    this.#input.focus();
+  };
+
+  #handleFocus = () => {
+    this.#focused = true;
+    this.resize(this.#width);
+  };
+
+  #handleBlur = () => {
+    this.#focused = false;
+    this.resize(this.#width);
+  };
+
+  #renderValue() {
+    const hasValue = this.#input.value.length > 0;
+    this.#valueText.text = hasValue ? this.#input.value : this.#placeholder;
+    this.#valueText.style.fill = hasValue ? "#f8fafc" : "#64748b";
+  }
+}

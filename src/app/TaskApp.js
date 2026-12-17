@@ -1,0 +1,92 @@
+import { Container } from "pixi.js";
+import { TaskTimer } from "../game/time/TaskTimer.js";
+import { classifyTaskTime } from "../game/time/classifyTaskTime.js";
+import { TaskResultScene } from "../scenes/TaskResultScene.js";
+import { TaskSetupScene } from "../scenes/TaskSetupScene.js";
+import { TaskTimerScene } from "../scenes/TaskTimerScene.js";
+
+export class TaskApp {
+  constructor(app) {
+    this.app = app;
+    this.sceneRoot = new Container();
+    this.app.stage.addChild(this.sceneRoot);
+    this.currentScene = null;
+
+    this.handleResize = () => {
+      this.app.renderer.resize(window.innerWidth, window.innerHeight);
+      this.currentScene?.resize(window.innerWidth, window.innerHeight);
+    };
+    this.handleTick = () => this.currentScene?.update?.();
+
+    window.addEventListener("resize", this.handleResize);
+    this.app.ticker.add(this.handleTick);
+    this.showSetup();
+  }
+
+  destroy() {
+    window.removeEventListener("resize", this.handleResize);
+    this.app.ticker.remove(this.handleTick);
+    this.#replaceScene(null);
+    this.sceneRoot.destroy({ children: true });
+  }
+
+  showSetup() {
+    const scene = new TaskSetupScene({
+      onStart: (task) => this.startTask(task),
+    });
+    this.#replaceScene(scene);
+  }
+
+  startTask(task) {
+    this.task = task;
+    this.timer = new TaskTimer();
+    this.timer.start();
+    this.showTimer();
+  }
+
+  showTimer() {
+    const scene = new TaskTimerScene({
+      task: this.task,
+      timer: this.timer,
+      onTogglePause: () => this.#togglePause(),
+      onFinish: () => this.#finishTask(),
+    });
+    this.#replaceScene(scene);
+  }
+
+  #togglePause() {
+    if (this.timer.state === "running") {
+      this.timer.pause();
+    } else if (this.timer.state === "paused") {
+      this.timer.resume();
+    } else {
+      throw new Error(`Cannot toggle pause while timer is ${this.timer.state}.`);
+    }
+
+    this.currentScene.update();
+  }
+
+  #finishTask() {
+    const elapsedMs = this.timer.finish();
+    const result = classifyTaskTime(elapsedMs, this.task.targetMs);
+    const scene = new TaskResultScene({
+      task: this.task,
+      elapsedMs,
+      result,
+      onRestart: () => this.showSetup(),
+    });
+    this.#replaceScene(scene);
+  }
+
+  #replaceScene(scene) {
+    if (this.currentScene) {
+      this.sceneRoot.removeChild(this.currentScene.container);
+      this.currentScene.destroy();
+    }
+
+    this.currentScene = scene;
+    if (scene) {
+      this.sceneRoot.addChild(scene.container);
+    }
+  }
+}
