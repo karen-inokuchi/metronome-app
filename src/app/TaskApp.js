@@ -1,6 +1,7 @@
 import { Container } from "pixi.js";
 import { TurningPointAlarm } from "../game/audio/TurningPointAlarm.js";
 import { BreadProcess } from "../game/progression/BreadProcess.js";
+import { getManagerDialogue } from "../game/progression/getManagerDialogue.js";
 import { judgeBreadQuality } from "../game/progression/judgeBreadQuality.js";
 import { resolveBreadOutcome } from "../game/progression/resolveBreadOutcome.js";
 import { TaskTimer } from "../game/time/TaskTimer.js";
@@ -91,11 +92,16 @@ export class TaskApp {
       this.breadProcess.getStageRecords(elapsedMs),
     );
     const breadOutcome = resolveBreadOutcome(result.classification, quality);
+    const managerDialogue = getManagerDialogue(
+      result.classification,
+      breadOutcome,
+    );
     const scene = new TaskResultScene({
       task: this.task,
       elapsedMs,
       result,
       breadOutcome,
+      managerDialogue,
       onRestart: () => this.showSetup(),
     });
     this.#replaceScene(scene);

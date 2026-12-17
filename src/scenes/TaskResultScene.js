@@ -8,23 +8,34 @@ import { formatDuration } from "../ui/formatDuration.js";
 const resultLabels = Object.freeze({
   [taskTimeClass.early]: {
     title: "目標より早く終了",
-    message: "予定より早くタスクを終えました。",
     color: "#7dd3fc",
   },
   [taskTimeClass.onTime]: {
     title: "予定時間内に終了",
-    message: "目標時間の範囲内でタスクを終えました。",
     color: "#86efac",
   },
   [taskTimeClass.late]: {
     title: "目標時間を超過",
-    message: "タスクにかかった時間が目標を超えました。",
     color: "#fca5a5",
   },
 });
 
+const dialogueColors = Object.freeze({
+  gentle: "#7dd3fc",
+  happy: "#86efac",
+  concerned: "#fbbf24",
+  angry: "#fca5a5",
+});
+
 export class TaskResultScene {
-  constructor({ task, elapsedMs, result, breadOutcome, onRestart }) {
+  constructor({
+    task,
+    elapsedMs,
+    result,
+    breadOutcome,
+    managerDialogue,
+    onRestart,
+  }) {
     this.container = new Container();
     this.root = new Container();
     this.container.addChild(this.root);
@@ -42,7 +53,12 @@ export class TaskResultScene {
     taskName.anchor.set(0.5);
     taskName.position.set(0, -174);
 
-    const message = this.#createText(outcome.message, 15, "#cbd5e1");
+    const message = this.#createText(
+      managerDialogue.text,
+      16,
+      dialogueColors[managerDialogue.mood],
+      "600",
+    );
     message.anchor.set(0.5);
     message.position.set(0, -136);
 
