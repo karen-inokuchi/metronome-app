@@ -2,7 +2,6 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { taskTimeClass } from "../game/time/classifyTaskTime.js";
 import { breadQualityLabel } from "../game/progression/judgeBreadQuality.js";
 import { BreadOutcomeIllustration } from "../ui/BreadOutcomeIllustration.js";
-import { createWorkerSprite } from "../ui/createWorkerSprite.js";
 import { formatDuration } from "../ui/formatDuration.js";
 import {
   drawPaperGrain,
@@ -29,10 +28,8 @@ export class TaskResultScene {
     this.container.addChild(this.root);
 
     this.background = this.#createSprite(assetManager, "bakeryBackground");
-    const worker = createWorkerSprite(assetManager);
-    this.worker = worker.sprite;
-    this.workerTexture = worker.texture;
-    this.workerBody = new Graphics();
+    this.manager = this.#createSprite(assetManager, "manager");
+    this.managerBody = new Graphics();
     this.panel = new Graphics();
     this.speechBubble = this.#createSprite(assetManager, "speechBubble");
     this.speechBubble.visible = result.classification === taskTimeClass.early;
@@ -109,8 +106,8 @@ export class TaskResultScene {
 
     this.root.addChild(
       this.background,
-      this.workerBody,
-      this.worker,
+      this.managerBody,
+      this.manager,
       this.panel,
       this.speechBubble,
       this.breadIllustration.container,
@@ -135,16 +132,16 @@ export class TaskResultScene {
     this.background.scale.set(backgroundScale);
     this.background.position.set(width / 2, height / 2);
 
-    const workerScale = Math.min(
-      (width * (isCompact ? 0.42 : 0.42)) / this.workerTexture.width,
-      (height * (isCompact ? 0.36 : 0.49)) / this.workerTexture.height,
+    const managerScale = Math.min(
+      (width * 0.58) / this.manager.texture.width,
+      (height * 0.56) / this.manager.texture.height,
     );
-    this.worker.scale.set(workerScale);
-    this.worker.position.set(
-      width * (isCompact ? 0.91 : 0.86),
-      height * (isCompact ? 0.55 : 0.57),
+    this.manager.scale.set(managerScale);
+    this.manager.position.set(
+      width * (isCompact ? 0.88 : 0.87),
+      height * (isCompact ? 0.66 : 0.58),
     );
-    this.#drawWorkerBody(width, height, isCompact);
+    this.#drawManagerBody(width, height, isCompact);
 
     if (this.isEarly) {
       this.#layoutEarlyResult(width, height, isCompact);
@@ -156,7 +153,6 @@ export class TaskResultScene {
 
   destroy() {
     this.container.destroy({ children: true });
-    this.workerTexture.destroy(false);
   }
 
   #layoutEarlyResult(width, height, isCompact) {
@@ -202,7 +198,7 @@ export class TaskResultScene {
   #layoutBreadResult(width, height, isCompact) {
     const panelX = width * 0.035;
     const panelY = height * (isCompact ? 0.1 : 0.14);
-    const panelWidth = width * (isCompact ? 0.78 : landscapePanelRatio);
+    const panelWidth = width * (isCompact ? 0.72 : landscapePanelRatio);
     const panelHeight = height * (isCompact ? 0.69 : 0.68);
     this.#drawPanel(panelX, panelY, panelWidth, panelHeight);
 
@@ -261,12 +257,21 @@ export class TaskResultScene {
     });
   }
 
-  #drawWorkerBody(width, height, isCompact) {
-    const centerX = width * (isCompact ? 0.93 : 0.87);
-    const bodyWidth = Math.min(width * 0.34, 420);
+  #drawManagerBody(width, height, isCompact) {
+    const centerX = width * (isCompact ? 0.88 : 0.87);
+    const armStrokeWidth = Math.max(24, width * 0.035);
+    const maxBodyWidth = Math.max(
+      0,
+      (width - centerX - armStrokeWidth / 2 - 10) / 0.47,
+    );
+    const bodyWidth = Math.min(
+      width * (isCompact ? 0.18 : 0.32),
+      isCompact ? 180 : 360,
+      maxBodyWidth,
+    );
     const bodyTop = height * 0.64;
-    const bodyHeight = Math.max(height * 0.58, 280);
-    const graphics = this.workerBody;
+    const bodyHeight = height - bodyTop;
+    const graphics = this.managerBody;
     graphics
       .clear()
       .roundRect(
@@ -285,7 +290,7 @@ export class TaskResultScene {
       .lineTo(centerX + bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
       .stroke({
         color: storybookPalette.softInk,
-        width: Math.max(24, width * 0.035),
+        width: armStrokeWidth,
         cap: "round",
       });
     graphics
@@ -295,7 +300,7 @@ export class TaskResultScene {
       .lineTo(centerX + bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
       .stroke({
         color: storybookPalette.paperHighlight,
-        width: Math.max(20, width * 0.03),
+        width: Math.min(armStrokeWidth, Math.max(20, width * 0.03)),
         cap: "round",
       });
   }
