@@ -32,6 +32,9 @@ const dialogueColors = Object.freeze({
   angry: storybookPalette.terracotta,
 });
 
+const resultCardWidth = 560;
+const resultCardHeight = 640;
+
 export class TaskResultScene {
   constructor({
     task,
@@ -39,6 +42,7 @@ export class TaskResultScene {
     result,
     breadOutcome,
     managerDialogue,
+    assetManager,
     onRestart,
   }) {
     this.container = new Container();
@@ -47,86 +51,96 @@ export class TaskResultScene {
 
     const card = new Graphics();
     drawPaperPanel(card, {
-      x: -260,
-      y: -260,
-      width: 520,
-      height: 520,
+      x: -resultCardWidth / 2,
+      y: -resultCardHeight / 2,
+      width: resultCardWidth,
+      height: resultCardHeight,
       radius: 24,
     });
     const outcome = resultLabels[result.classification];
     const title = this.#createText(
       outcome.title,
-      26,
+      24,
       outcome.color,
       "700",
     );
     title.anchor.set(0.5);
-    title.position.set(0, -218);
+    title.position.set(0, -282);
 
     const taskName = this.#createText(
       `「${task.taskName}」`,
-      19,
+      18,
       storybookPalette.ink,
+      "700",
     );
     taskName.anchor.set(0.5);
-    taskName.position.set(0, -174);
+    taskName.position.set(0, -244);
 
     const message = this.#createText(
       managerDialogue.text,
-      16,
+      15,
       dialogueColors[managerDialogue.mood],
-      "600",
+      "700",
     );
+    message.style.wordWrap = true;
+    message.style.wordWrapWidth = resultCardWidth - 64;
+    message.style.align = "center";
     message.anchor.set(0.5);
-    message.position.set(0, -136);
+    message.position.set(0, -207);
 
-    const illustration = new BreadOutcomeIllustration(breadOutcome);
-    illustration.container.position.set(0, -42);
+    const illustration = new BreadOutcomeIllustration(
+      breadOutcome,
+      assetManager,
+    );
+    illustration.container.position.set(0, -66);
     const breadQuality = this.#createText(
       breadQualityLabel[breadOutcome.quality],
       17,
       breadOutcome.quality.includes("burnt")
         ? storybookPalette.terracotta
         : storybookPalette.orange,
-      "600",
+      "700",
     );
     breadQuality.anchor.set(0.5);
-    breadQuality.position.set(0, 31);
+    breadQuality.position.set(0, 38);
 
     const elapsed = this.#createText(
       `実際の時間  ${formatDuration(elapsedMs)}`,
-      17,
+      18,
       storybookPalette.ink,
+      "700",
     );
     elapsed.anchor.set(0.5);
-    elapsed.position.set(0, 83);
+    elapsed.position.set(0, 88);
 
     const target = this.#createText(
       `目標時間  ${task.targetMinutes} 分`,
-      17,
+      18,
       storybookPalette.softInk,
+      "700",
     );
     target.anchor.set(0.5);
-    target.position.set(0, 119);
+    target.position.set(0, 126);
 
     const differenceSign =
       result.differenceMs > 0 ? "+" : result.differenceMs < 0 ? "−" : "±";
     const difference = this.#createText(
       `目標との差  ${differenceSign}${formatDuration(Math.abs(result.differenceMs))}`,
-      15,
+      16,
       storybookPalette.mutedInk,
+      "700",
     );
     difference.anchor.set(0.5);
-    difference.position.set(0, 155);
+    difference.position.set(0, 164);
 
     const restartButton = createButton({
       label: "別のタスクを設定",
-      width: 220,
-      height: 54,
+      width: 240,
+      height: 56,
       primary: true,
       onPress: onRestart,
     });
-    restartButton.container.position.set(-110, 207);
+    restartButton.container.position.set(-120, 228);
 
     this.root.addChild(
       card,
@@ -144,7 +158,11 @@ export class TaskResultScene {
   }
 
   resize(width, height) {
-    const scale = Math.min(1, (width - 32) / 520, (height - 32) / 520);
+    const scale = Math.min(
+      1,
+      (width - 32) / resultCardWidth,
+      (height - 32) / resultCardHeight,
+    );
     this.root.scale.set(Math.max(0.5, scale));
     this.root.position.set(width / 2, height / 2);
   }
@@ -153,7 +171,7 @@ export class TaskResultScene {
     this.container.destroy({ children: true });
   }
 
-  #createText(text, fontSize, fill, fontWeight = "400") {
+  #createText(text, fontSize, fill, fontWeight = "700") {
     return new Text({
       text,
       style: {

@@ -24,7 +24,7 @@ export function createButton({
       fill: outlined ? storybookPalette.softInk : storybookPalette.paperHighlight,
       fontFamily: storybookFontFamily,
       fontSize: primary ? 18 : 19,
-      fontWeight: primary ? "700" : "600",
+      fontWeight: "700",
     },
   });
   text.visible = Boolean(label);

@@ -20,7 +20,7 @@ export const storybookPalette = Object.freeze({
 });
 
 export const storybookFontFamily =
-  '"Yu Mincho", "Hiragino Mincho ProN", "Palatino Linotype", Georgia, serif';
+  '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif';
 
 export function drawPaperGrain(
   graphics,

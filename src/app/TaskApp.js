@@ -110,6 +110,7 @@ export class TaskApp {
       result,
       breadOutcome,
       managerDialogue,
+      assetManager: this.assetManager,
       onRestart: () => this.showSetup(),
     });
     this.#replaceScene(scene);

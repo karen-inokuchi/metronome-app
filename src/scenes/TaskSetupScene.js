@@ -81,9 +81,9 @@ export class TaskSetupScene {
     this.turningPointRows = [
       {
         activityInput: new PixiTextInput({
-          label: "第1区間の作業",
-          value: "こね終わり",
-          placeholder: "例：こね終わり",
+          label: "第1ターニングポイント名",
+          value: "こね終了",
+          placeholder: "例：こね終了",
           appearance: "startScreen",
         }),
         durationInput: new PixiTextInput({
@@ -95,7 +95,7 @@ export class TaskSetupScene {
       },
       {
         activityInput: new PixiTextInput({
-          label: "第2区間の作業",
+          label: "第2ターニングポイント名",
           value: "発酵終了",
           placeholder: "例：発酵終了",
           appearance: "startScreen",
@@ -120,6 +120,7 @@ export class TaskSetupScene {
         fill: storybookPalette.terracotta,
         fontFamily: storybookFontFamily,
         fontSize: 14,
+        fontWeight: "700",
         align: "center",
         wordWrap: true,
         wordWrapWidth: 420,
@@ -289,6 +290,5 @@ export class TaskSetupScene {
       removeCenterX - 64,
       cardTop + layout.add - 20,
     );
-
   }
 }

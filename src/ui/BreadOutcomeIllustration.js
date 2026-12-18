@@ -1,4 +1,4 @@
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { breadOutcomeType } from "../game/progression/resolveBreadOutcome.js";
 import {
   drawBakerCharacter,
@@ -7,8 +7,26 @@ import {
 import { storybookPalette } from "./storybookTheme.js";
 
 export class BreadOutcomeIllustration {
-  constructor(outcome) {
+  constructor(outcome, assetManager) {
     this.container = new Container();
+
+    if (
+      outcome.type === breadOutcomeType.bread &&
+      assetManager &&
+      (outcome.quality === "perfect" || outcome.quality === "burnt")
+    ) {
+      const texture = assetManager.getTexture(
+        outcome.quality === "perfect" ? "perfectBread" : "burntBread",
+      );
+      const illustration = new Sprite(texture);
+      illustration.anchor.set(0.5);
+      illustration.scale.set(
+        Math.min(320 / texture.width, 180 / texture.height),
+      );
+      this.container.addChild(illustration);
+      return;
+    }
+
     this.graphics = new Graphics();
     this.container.addChild(this.graphics);
 
@@ -17,6 +35,7 @@ export class BreadOutcomeIllustration {
     } else {
       this.#drawBread(outcome);
     }
+    this.container.scale.set(2.3);
   }
 
   #drawHome() {
