@@ -13,6 +13,8 @@ const imageModulesByName = new Map(
 export const assetManifest = Object.freeze({
   bakeryBackground: "背景.png",
   worker: "バイト.png",
+  speechBubble: "吹き出し.png",
+  restartButton: "戻るボタン.png",
   manager: "店長.png",
   oven: "焼き-オーブン.png",
   dough: "発酵-パン生地.png",

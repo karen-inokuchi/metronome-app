@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { breadStage } from "../game/progression/BreadProcess.js";
+import { createWorkerSprite } from "./createWorkerSprite.js";
 import { storybookPalette } from "./storybookTheme.js";
 
 const burntBreadOverrunRatio = 0.1;
@@ -9,7 +10,9 @@ export class BakeryWorkArea {
     this.container = new Container();
     this.background = this.#createSprite(assetManager, "bakeryBackground");
     this.workerBody = new Graphics();
-    this.worker = this.#createSprite(assetManager, "worker");
+    const worker = createWorkerSprite(assetManager);
+    this.worker = worker.sprite;
+    this.workerTexture = worker.texture;
     this.dough = this.#createSprite(assetManager, "dough");
     this.oven = this.#createSprite(assetManager, "oven");
     this.perfectBread = this.#createSprite(assetManager, "perfectBread");
@@ -43,7 +46,7 @@ export class BakeryWorkArea {
 
     this.background.scale.set(this.frameScale);
     this.background.position.set(width / 2, height / 2);
-    this.worker.scale.set(this.frameScale * 0.72, this.frameScale * 0.52);
+    this.worker.scale.set(this.frameScale * 0.54);
     this.worker.position.set(width / 2, height * 0.44);
     this.doughScaleX = width < 720 ? 0.82 : 1;
     this.dough.scale.set(
@@ -86,7 +89,7 @@ export class BakeryWorkArea {
     this.worker.position.y = this.workerBaseY + kneadingMotion;
 
     const risingScale = isFermenting
-      ? 1 + Math.min(snapshot.progress, 1) * 0.025
+      ? 1 + Math.min(snapshot.progress, 1) * 0.45
       : 1;
     this.dough.scale.set(
       this.frameScale * this.doughScaleX * risingScale,
@@ -100,6 +103,7 @@ export class BakeryWorkArea {
 
   destroy() {
     this.container.destroy({ children: true });
+    this.workerTexture.destroy(false);
   }
 
   #createSprite(assetManager, assetKey) {
