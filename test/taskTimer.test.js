@@ -2,10 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateTaskSettings } from "../src/game/tasks/taskSettings.js";
 import { TaskTimer } from "../src/game/time/TaskTimer.js";
+import { formatClockTime } from "../src/ui/formatClockTime.js";
 import {
   classifyTaskTime,
   taskTimeClass,
 } from "../src/game/time/classifyTaskTime.js";
+
+test("formats current local time as a zero-padded 24-hour clock", () => {
+  assert.equal(formatClockTime(new Date(2026, 11, 18, 0, 5)), "00:05");
+  assert.equal(formatClockTime(new Date(2026, 11, 18, 23, 59)), "23:59");
+});
 
 test("task settings require a name and a positive whole number of minutes", () => {
   assert.deepEqual(validateTaskSettings({ taskName: "  ", targetMinutes: "25" }), {
