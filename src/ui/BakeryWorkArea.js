@@ -1,6 +1,5 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { breadStage } from "../game/progression/BreadProcess.js";
-import { createWorkerSprite } from "./createWorkerSprite.js";
 import { storybookPalette } from "./storybookTheme.js";
 
 const burntBreadOverrunRatio = 0.1;
@@ -10,9 +9,7 @@ export class BakeryWorkArea {
     this.container = new Container();
     this.background = this.#createSprite(assetManager, "bakeryBackground");
     this.workerBody = new Graphics();
-    const worker = createWorkerSprite(assetManager);
-    this.worker = worker.sprite;
-    this.workerTexture = worker.texture;
+    this.worker = this.#createSprite(assetManager, "worker");
     this.dough = this.#createSprite(assetManager, "dough");
     this.oven = this.#createSprite(assetManager, "oven");
     this.perfectBread = this.#createSprite(assetManager, "perfectBread");
@@ -53,7 +50,7 @@ export class BakeryWorkArea {
       this.frameScale * this.doughScaleX,
       this.frameScale * 0.5,
     );
-    this.dough.position.set(width / 2, height * 0.49);
+    this.dough.position.set(width * 0.72, height * 0.49);
     this.oven.scale.set(this.frameScale * 0.68);
     this.oven.position.set(width / 2, height * 0.48);
     this.perfectBread.scale.set(this.frameScale * 0.55);
@@ -62,7 +59,9 @@ export class BakeryWorkArea {
     this.burntBread.position.set(width / 2, height * 0.58);
     this.manager.scale.set(this.frameScale * 0.18);
     this.manager.position.set(width * 0.12, height * 0.2);
+    this.workerBaseX = width / 2;
     this.workerBaseY = height * 0.44;
+    this.workerBody.position.x = 0;
     this.#drawWorkerBody(width, height);
   }
 
@@ -86,6 +85,9 @@ export class BakeryWorkArea {
     const kneadingMotion = isKneading
       ? Math.sin(snapshot.stageElapsedMs / 260) * 2.5
       : 0;
+    const workerX = isFermenting ? this.width * 0.27 : this.width / 2;
+    this.worker.position.x = workerX;
+    this.workerBody.position.x = workerX - this.workerBaseX;
     this.worker.position.y = this.workerBaseY + kneadingMotion;
 
     const risingScale = isFermenting
@@ -103,7 +105,6 @@ export class BakeryWorkArea {
 
   destroy() {
     this.container.destroy({ children: true });
-    this.workerTexture.destroy(false);
   }
 
   #createSprite(assetManager, assetKey) {
