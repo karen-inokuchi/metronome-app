@@ -340,6 +340,8 @@ export class TaskTimerScene {
   }
 
   destroy() {
+    this.root.removeChild(this.workArea.container);
+    this.workArea.destroy();
     this.container.destroy({ children: true });
   }
 

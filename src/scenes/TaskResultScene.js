@@ -1,39 +1,18 @@
-import { Container, Graphics, Text } from "pixi.js";
+import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { taskTimeClass } from "../game/time/classifyTaskTime.js";
 import { breadQualityLabel } from "../game/progression/judgeBreadQuality.js";
-import { createButton } from "../ui/createButton.js";
 import { BreadOutcomeIllustration } from "../ui/BreadOutcomeIllustration.js";
+import { createWorkerSprite } from "../ui/createWorkerSprite.js";
 import { formatDuration } from "../ui/formatDuration.js";
 import {
-  drawPaperPanel,
+  drawPaperGrain,
   storybookFontFamily,
   storybookPalette,
 } from "../ui/storybookTheme.js";
 
-const resultLabels = Object.freeze({
-  [taskTimeClass.early]: {
-    title: "目標より早く終了",
-    color: storybookPalette.dustyBlue,
-  },
-  [taskTimeClass.onTime]: {
-    title: "予定時間内に終了",
-    color: storybookPalette.green,
-  },
-  [taskTimeClass.late]: {
-    title: "目標時間を超過",
-    color: storybookPalette.terracotta,
-  },
-});
-
-const dialogueColors = Object.freeze({
-  gentle: storybookPalette.dustyBlue,
-  happy: storybookPalette.green,
-  concerned: storybookPalette.orange,
-  angry: storybookPalette.terracotta,
-});
-
-const resultCardWidth = 560;
-const resultCardHeight = 640;
+const panelColor = 0xfff1c5;
+const panelBorderColor = 0xe98270;
+const landscapePanelRatio = 0.68;
 
 export class TaskResultScene {
   constructor({
@@ -49,136 +28,292 @@ export class TaskResultScene {
     this.root = new Container();
     this.container.addChild(this.root);
 
-    const card = new Graphics();
-    drawPaperPanel(card, {
-      x: -resultCardWidth / 2,
-      y: -resultCardHeight / 2,
-      width: resultCardWidth,
-      height: resultCardHeight,
-      radius: 24,
-    });
-    const outcome = resultLabels[result.classification];
-    const title = this.#createText(
-      outcome.title,
-      24,
-      outcome.color,
-      "700",
-    );
-    title.anchor.set(0.5);
-    title.position.set(0, -282);
+    this.background = this.#createSprite(assetManager, "bakeryBackground");
+    const worker = createWorkerSprite(assetManager);
+    this.worker = worker.sprite;
+    this.workerTexture = worker.texture;
+    this.workerBody = new Graphics();
+    this.panel = new Graphics();
+    this.speechBubble = this.#createSprite(assetManager, "speechBubble");
+    this.speechBubble.visible = result.classification === taskTimeClass.early;
+    this.isEarly = result.classification === taskTimeClass.early;
 
-    const taskName = this.#createText(
-      `「${task.taskName}」`,
-      18,
-      storybookPalette.ink,
-      "700",
-    );
-    taskName.anchor.set(0.5);
-    taskName.position.set(0, -244);
+    this.title = this.#createText(managerDialogue.text, 28, storybookPalette.ink);
+    this.title.anchor.set(0.5);
+    this.title.visible = !this.isEarly;
 
-    const message = this.#createText(
+    this.bubbleText = this.#createText(
       managerDialogue.text,
-      15,
-      dialogueColors[managerDialogue.mood],
-      "700",
+      22,
+      storybookPalette.ink,
     );
-    message.style.wordWrap = true;
-    message.style.wordWrapWidth = resultCardWidth - 64;
-    message.style.align = "center";
-    message.anchor.set(0.5);
-    message.position.set(0, -207);
+    this.bubbleText.anchor.set(0.5);
+    this.bubbleText.style.align = "center";
+    this.bubbleText.visible = this.isEarly;
 
-    const illustration = new BreadOutcomeIllustration(
+    this.taskName = this.#createText(
+      `「${task.taskName}」`,
+      16,
+      storybookPalette.ink,
+    );
+    this.taskName.anchor.set(0.5);
+
+    this.breadIllustration = new BreadOutcomeIllustration(
       breadOutcome,
       assetManager,
     );
-    illustration.container.position.set(0, -66);
-    const breadQuality = this.#createText(
+    this.breadIllustration.container.visible = !this.isEarly;
+    this.illustrationBaseScale = this.breadIllustration.container.scale.x;
+
+    this.breadQuality = this.#createText(
       breadQualityLabel[breadOutcome.quality],
-      17,
+      18,
       breadOutcome.quality.includes("burnt")
         ? storybookPalette.terracotta
         : storybookPalette.orange,
-      "700",
     );
-    breadQuality.anchor.set(0.5);
-    breadQuality.position.set(0, 38);
+    this.breadQuality.anchor.set(0.5);
+    this.breadQuality.visible = !this.isEarly;
 
-    const elapsed = this.#createText(
-      `実際の時間  ${formatDuration(elapsedMs)}`,
-      18,
+    this.elapsed = this.#createText(
+      `かかった時間  ${formatDuration(elapsedMs)}`,
+      20,
       storybookPalette.ink,
-      "700",
     );
-    elapsed.anchor.set(0.5);
-    elapsed.position.set(0, 88);
-
-    const target = this.#createText(
+    this.target = this.#createText(
       `目標時間  ${task.targetMinutes} 分`,
-      18,
+      17,
       storybookPalette.softInk,
-      "700",
     );
-    target.anchor.set(0.5);
-    target.position.set(0, 126);
-
     const differenceSign =
       result.differenceMs > 0 ? "+" : result.differenceMs < 0 ? "−" : "±";
-    const difference = this.#createText(
+    this.difference = this.#createText(
       `目標との差  ${differenceSign}${formatDuration(Math.abs(result.differenceMs))}`,
-      16,
+      17,
       storybookPalette.mutedInk,
-      "700",
     );
-    difference.anchor.set(0.5);
-    difference.position.set(0, 164);
+    for (const text of [this.elapsed, this.target, this.difference]) {
+      text.anchor.set(0, 0.5);
+    }
 
-    const restartButton = createButton({
-      label: "別のタスクを設定",
-      width: 240,
-      height: 56,
-      primary: true,
-      onPress: onRestart,
+    this.restartButton = this.#createSprite(assetManager, "restartButton");
+    this.restartButton.eventMode = "static";
+    this.restartButton.cursor = "pointer";
+    this.restartButton.on("pointertap", onRestart);
+    this.restartButton.on("pointerover", () => {
+      this.restartButton.alpha = 0.82;
     });
-    restartButton.container.position.set(-120, 228);
+    this.restartButton.on("pointerout", () => {
+      this.restartButton.alpha = 1;
+    });
 
     this.root.addChild(
-      card,
-      title,
-      taskName,
-      message,
-      illustration.container,
-      breadQuality,
-      elapsed,
-      target,
-      difference,
-      restartButton.container,
+      this.background,
+      this.workerBody,
+      this.worker,
+      this.panel,
+      this.speechBubble,
+      this.breadIllustration.container,
+      this.title,
+      this.bubbleText,
+      this.taskName,
+      this.breadQuality,
+      this.elapsed,
+      this.target,
+      this.difference,
+      this.restartButton,
     );
     this.resize(window.innerWidth, window.innerHeight);
   }
 
   resize(width, height) {
-    const scale = Math.min(
-      1,
-      (width - 32) / resultCardWidth,
-      (height - 32) / resultCardHeight,
+    const isCompact = width < 760;
+    const backgroundScale = Math.max(
+      width / this.background.texture.width,
+      height / this.background.texture.height,
     );
-    this.root.scale.set(Math.max(0.5, scale));
-    this.root.position.set(width / 2, height / 2);
+    this.background.scale.set(backgroundScale);
+    this.background.position.set(width / 2, height / 2);
+
+    const workerScale = Math.min(
+      (width * (isCompact ? 0.42 : 0.42)) / this.workerTexture.width,
+      (height * (isCompact ? 0.36 : 0.49)) / this.workerTexture.height,
+    );
+    this.worker.scale.set(workerScale);
+    this.worker.position.set(
+      width * (isCompact ? 0.91 : 0.86),
+      height * (isCompact ? 0.55 : 0.57),
+    );
+    this.#drawWorkerBody(width, height, isCompact);
+
+    if (this.isEarly) {
+      this.#layoutEarlyResult(width, height, isCompact);
+    } else {
+      this.#layoutBreadResult(width, height, isCompact);
+    }
+    this.#layoutRestartButton(width, height);
   }
 
   destroy() {
     this.container.destroy({ children: true });
+    this.workerTexture.destroy(false);
   }
 
-  #createText(text, fontSize, fill, fontWeight = "700") {
+  #layoutEarlyResult(width, height, isCompact) {
+    const bubbleWidth = width * (isCompact ? 0.9 : 0.64);
+    const bubbleHeight =
+      bubbleWidth *
+      (this.speechBubble.texture.height / this.speechBubble.texture.width);
+    const bubbleX = width * (isCompact ? 0.05 : 0.045);
+    const bubbleY = height * (isCompact ? 0.11 : 0.17);
+    this.speechBubble.scale.set(bubbleWidth / this.speechBubble.texture.width);
+    this.speechBubble.position.set(
+      bubbleX + bubbleWidth / 2,
+      bubbleY + bubbleHeight / 2,
+    );
+
+    this.bubbleText.style.fontSize = isCompact ? 15 : 22;
+    this.bubbleText.style.wordWrap = true;
+    this.bubbleText.style.wordWrapWidth = bubbleWidth * 0.76;
+    this.bubbleText.position.set(
+      bubbleX + bubbleWidth * 0.46,
+      bubbleY + bubbleHeight * 0.49,
+    );
+
+    const panelX = width * (isCompact ? 0.04 : 0.055);
+    const panelY = height * (isCompact ? 0.49 : 0.59);
+    const panelWidth = width * (isCompact ? 0.72 : 0.59);
+    const panelHeight = height * (isCompact ? 0.34 : 0.27);
+    this.#drawPanel(panelX, panelY, panelWidth, panelHeight);
+
+    const left = panelX + (isCompact ? 18 : 28);
+    const lineHeight = isCompact ? 35 : 44;
+    this.taskName.anchor.set(0, 0.5);
+    this.taskName.style.fontSize = isCompact ? 14 : 18;
+    this.taskName.position.set(left, panelY + lineHeight * 0.72);
+    this.elapsed.style.fontSize = isCompact ? 16 : 21;
+    this.target.style.fontSize = isCompact ? 14 : 17;
+    this.difference.style.fontSize = isCompact ? 14 : 17;
+    this.elapsed.position.set(left, panelY + lineHeight * 1.7);
+    this.target.position.set(left, panelY + lineHeight * 2.45);
+    this.difference.position.set(left, panelY + lineHeight * 3.2);
+  }
+
+  #layoutBreadResult(width, height, isCompact) {
+    const panelX = width * 0.035;
+    const panelY = height * (isCompact ? 0.1 : 0.14);
+    const panelWidth = width * (isCompact ? 0.78 : landscapePanelRatio);
+    const panelHeight = height * (isCompact ? 0.69 : 0.68);
+    this.#drawPanel(panelX, panelY, panelWidth, panelHeight);
+
+    const centerX = panelX + panelWidth / 2;
+    this.title.style.fontSize = isCompact ? 19 : 28;
+    this.title.style.wordWrap = true;
+    this.title.style.wordWrapWidth = panelWidth - 48;
+    this.title.position.set(centerX, panelY + panelHeight * 0.085);
+
+    this.taskName.style.fontSize = isCompact ? 13 : 16;
+    this.taskName.position.set(centerX, panelY + panelHeight * 0.16);
+
+    const illustrationScale = isCompact ? 1.25 : 2.3;
+    this.breadIllustration.container.scale.set(
+      this.illustrationBaseScale * illustrationScale,
+    );
+    this.breadIllustration.container.position.set(
+      centerX,
+      panelY + panelHeight * 0.39,
+    );
+
+    this.breadQuality.style.fontSize = isCompact ? 14 : 18;
+    this.breadQuality.position.set(centerX, panelY + panelHeight * 0.73);
+
+    const left = panelX + (isCompact ? 18 : 30);
+    this.elapsed.style.fontSize = isCompact ? 15 : 20;
+    this.target.style.fontSize = isCompact ? 13 : 16;
+    this.difference.style.fontSize = isCompact ? 13 : 16;
+    this.elapsed.position.set(left, panelY + panelHeight * 0.79);
+    this.target.position.set(left, panelY + panelHeight * 0.87);
+    this.difference.position.set(left, panelY + panelHeight * 0.95);
+  }
+
+  #layoutRestartButton(width, height) {
+    const buttonWidth = Math.min(width * 0.42, 270);
+    this.restartButton.scale.set(buttonWidth / this.restartButton.texture.width);
+    this.restartButton.position.set(width / 2, height - 52);
+  }
+
+  #drawPanel(x, y, width, height) {
+    const radius = Math.min(34, height * 0.12);
+    this.panel
+      .clear()
+      .roundRect(x + 3, y + 5, width, height, radius)
+      .fill({ color: storybookPalette.shadow, alpha: 0.24 })
+      .roundRect(x, y, width, height, radius)
+      .fill({ color: panelColor })
+      .stroke({ color: panelBorderColor, width: 5 });
+    drawPaperGrain(this.panel, {
+      x: x + radius,
+      y: y + radius,
+      width: width - radius * 2,
+      height: height - radius * 2,
+      count: Math.max(20, Math.floor((width * height) / 5_500)),
+      seed: x * 17 + y * 31 + width * 13 + height,
+    });
+  }
+
+  #drawWorkerBody(width, height, isCompact) {
+    const centerX = width * (isCompact ? 0.93 : 0.87);
+    const bodyWidth = Math.min(width * 0.34, 420);
+    const bodyTop = height * 0.64;
+    const bodyHeight = Math.max(height * 0.58, 280);
+    const graphics = this.workerBody;
+    graphics
+      .clear()
+      .roundRect(
+        centerX - bodyWidth / 2,
+        bodyTop,
+        bodyWidth,
+        bodyHeight,
+        bodyWidth * 0.3,
+      )
+      .fill({ color: storybookPalette.paperHighlight })
+      .stroke({ color: storybookPalette.softInk, width: 1.8, alpha: 0.65 });
+    graphics
+      .moveTo(centerX - bodyWidth * 0.31, bodyTop + bodyHeight * 0.15)
+      .lineTo(centerX - bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
+      .moveTo(centerX + bodyWidth * 0.31, bodyTop + bodyHeight * 0.15)
+      .lineTo(centerX + bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
+      .stroke({
+        color: storybookPalette.softInk,
+        width: Math.max(24, width * 0.035),
+        cap: "round",
+      });
+    graphics
+      .moveTo(centerX - bodyWidth * 0.31, bodyTop + bodyHeight * 0.15)
+      .lineTo(centerX - bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
+      .moveTo(centerX + bodyWidth * 0.31, bodyTop + bodyHeight * 0.15)
+      .lineTo(centerX + bodyWidth * 0.47, bodyTop + bodyHeight * 0.55)
+      .stroke({
+        color: storybookPalette.paperHighlight,
+        width: Math.max(20, width * 0.03),
+        cap: "round",
+      });
+  }
+
+  #createSprite(assetManager, assetKey) {
+    const sprite = new Sprite(assetManager.getTexture(assetKey));
+    sprite.anchor.set(0.5);
+    return sprite;
+  }
+
+  #createText(text, fontSize, fill) {
     return new Text({
       text,
       style: {
         fill,
         fontFamily: storybookFontFamily,
         fontSize,
-        fontWeight,
+        fontWeight: "700",
       },
     });
   }
