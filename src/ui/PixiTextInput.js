@@ -12,10 +12,18 @@ export class PixiTextInput {
   #focused = false;
   #onInput;
   #width = 320;
+  #appearance;
 
-  constructor({ label, value = "", placeholder = "", inputMode = "text" }) {
+  constructor({
+    label,
+    value = "",
+    placeholder = "",
+    inputMode = "text",
+    appearance = "storybook",
+  }) {
     this.container = new Container();
     this.#placeholder = placeholder;
+    this.#appearance = appearance;
 
     const labelText = new Text({
       text: label,
@@ -26,13 +34,18 @@ export class PixiTextInput {
         fontWeight: "600",
       },
     });
+    labelText.visible = Boolean(label);
     labelText.position.set(0, 0);
 
     this.background = new Graphics();
     this.#valueText = new Text({
       text: value || placeholder,
       style: {
-        fill: value ? storybookPalette.ink : storybookPalette.mutedInk,
+        fill: value
+          ? storybookPalette.ink
+          : this.#appearance === "startScreen"
+            ? 0xb5b5b5
+            : storybookPalette.mutedInk,
         fontFamily: storybookFontFamily,
         fontSize: 17,
       },
@@ -92,8 +105,15 @@ export class PixiTextInput {
   resize(width) {
     this.#width = width;
     this.container.hitArea = new Rectangle(0, 20, width, 62);
-    this.background
-      .clear();
+    this.background.clear();
+    if (this.#appearance === "startScreen") {
+      this.background
+        .roundRect(0, 28, width, 52, 26)
+        .fill(0xffffff)
+        .stroke({ color: 0xb5b5b5, width: 3 });
+      return;
+    }
+
     drawPaperField(this.background, {
       x: 0,
       y: 28,
@@ -131,6 +151,8 @@ export class PixiTextInput {
     this.#valueText.text = hasValue ? this.#input.value : this.#placeholder;
     this.#valueText.style.fill = hasValue
       ? storybookPalette.ink
-      : storybookPalette.mutedInk;
+      : this.#appearance === "startScreen"
+        ? 0xb5b5b5
+        : storybookPalette.mutedInk;
   }
 }

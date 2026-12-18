@@ -18,6 +18,13 @@ export const assetManifest = Object.freeze({
   dough: "発酵-パン生地.png",
   perfectBread: "完成パン-ちょうど.png",
   burntBread: "完成パン-焼きすぎ.png",
+  setupTitle: "タイトルロゴ.png",
+  taskNameLabel: "作業名ロゴ.png",
+  targetTimeLabel: "目標時間ロゴ.png",
+  incrementButton: "プラスボタン.png",
+  decrementButton: "マイナスボタン.png",
+  addTurningPointButton: "追加ボタン.png",
+  startTaskButton: "スタートボタン.png",
 });
 
 export async function loadImageUrl(assetKey) {

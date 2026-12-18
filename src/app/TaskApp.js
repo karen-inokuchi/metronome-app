@@ -47,6 +47,7 @@ export class TaskApp {
 
   showSetup() {
     const scene = new TaskSetupScene({
+      assetManager: this.assetManager,
       onStart: (task) => this.startTask(task),
     });
     this.#replaceScene(scene);

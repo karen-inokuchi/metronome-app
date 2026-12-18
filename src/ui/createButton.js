@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Text } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Text } from "pixi.js";
 import {
   drawStorybookControl,
   storybookFontFamily,
@@ -12,9 +12,10 @@ export function createButton({
   onPress,
   primary = false,
   outlined = false,
+  texture = null,
 }) {
   const container = new Container();
-  const background = new Graphics();
+  const background = texture ? new Sprite(texture) : new Graphics();
   let buttonWidth = width;
   let buttonHeight = height;
   const text = new Text({
@@ -26,8 +27,14 @@ export function createButton({
       fontWeight: primary ? "700" : "600",
     },
   });
+  text.visible = Boolean(label);
 
   const drawBackground = (hovered = false) => {
+    if (texture) {
+      background.alpha = hovered ? 0.88 : 1;
+      return;
+    }
+
     drawStorybookControl(background, {
       x: 0,
       y: 0,
@@ -40,6 +47,10 @@ export function createButton({
   };
 
   drawBackground();
+  if (texture) {
+    background.width = buttonWidth;
+    background.height = buttonHeight;
+  }
   text.anchor.set(0.5);
   text.position.set(buttonWidth / 2, buttonHeight / 2);
   container.addChild(background, text);
@@ -57,6 +68,10 @@ export function createButton({
       buttonWidth = nextWidth;
       buttonHeight = nextHeight;
       container.hitArea = new Rectangle(0, 0, buttonWidth, buttonHeight);
+      if (texture) {
+        background.width = buttonWidth;
+        background.height = buttonHeight;
+      }
       text.position.set(buttonWidth / 2, buttonHeight / 2);
       drawBackground();
     },
