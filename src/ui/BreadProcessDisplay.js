@@ -24,7 +24,7 @@ export class BreadProcessDisplay {
         fill: storybookPalette.ink,
         fontFamily: storybookFontFamily,
         fontSize: 15,
-        fontWeight: "600",
+        fontWeight: "700",
       },
     });
     this.stageText.anchor.set(0.5);
@@ -42,6 +42,7 @@ export class BreadProcessDisplay {
         fill: storybookPalette.mutedInk,
         fontFamily: storybookFontFamily,
         fontSize: 12,
+        fontWeight: "700",
       },
     });
     this.progressText.anchor.set(0.5);

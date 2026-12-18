@@ -31,7 +31,7 @@ export class PixiTextInput {
         fill: storybookPalette.softInk,
         fontFamily: storybookFontFamily,
         fontSize: 15,
-        fontWeight: "600",
+        fontWeight: "700",
       },
     });
     labelText.visible = Boolean(label);
@@ -48,6 +48,7 @@ export class PixiTextInput {
             : storybookPalette.mutedInk,
         fontFamily: storybookFontFamily,
         fontSize: 17,
+        fontWeight: "700",
       },
     });
     this.#valueText.position.set(16, 43);
@@ -139,6 +140,9 @@ export class PixiTextInput {
   #handleFocus = () => {
     this.#focused = true;
     this.resize(this.#width);
+    if (this.#input.value) {
+      this.#input.select();
+    }
   };
 
   #handleBlur = () => {

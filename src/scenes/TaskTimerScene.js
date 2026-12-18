@@ -37,13 +37,14 @@ export class TaskTimerScene {
     this.workArea = new BakeryWorkArea(assetManager);
     this.hud = new Graphics();
     this.taskBadge = new Graphics();
+    this.elapsedBadge = new Graphics();
+    this.taskLabel = `${task.taskName}  ·  目標 ${task.targetMinutes} 分`;
     this.taskText = this.#createText(
-      `${task.taskName}  ·  目標 ${task.targetMinutes} 分`,
+      this.taskLabel,
       15,
       storybookPalette.ink,
-      "600",
+      "700",
     );
-    this.taskText.position.set(20, 15);
 
     this.stageText = this.#createText("", 24, storybookPalette.terracotta, "700");
     this.remainingText = this.#createText(
@@ -53,18 +54,26 @@ export class TaskTimerScene {
       "700",
     );
     this.elapsedText = this.#createText(
-      "",
-      14,
-      storybookPalette.mutedInk,
+      "00:00:00",
+      40,
+      storybookPalette.ink,
+      "700",
     );
-    this.elapsedText.anchor.set(1, 0);
+    this.elapsedText.anchor.set(0.5);
+    this.elapsedLabel = this.#createText(
+      "経過時間",
+      13,
+      storybookPalette.softInk,
+      "700",
+    );
+    this.elapsedLabel.anchor.set(0.5, 0);
     this.progressTrack = new Graphics();
     this.progressFill = new Graphics();
     this.turningPointText = this.#createText(
       "",
       14,
       storybookPalette.ink,
-      "600",
+      "700",
     );
     this.turningPointText.anchor.set(0.5);
     this.turningPointText.visible = false;
@@ -106,10 +115,12 @@ export class TaskTimerScene {
       this.workArea.container,
       this.hud,
       this.taskBadge,
+      this.elapsedBadge,
       this.progressTrack,
       this.progressFill,
       this.stageText,
       this.remainingText,
+      this.elapsedLabel,
       this.elapsedText,
       this.turningPointText,
       this.alarmPanel,
@@ -128,7 +139,10 @@ export class TaskTimerScene {
     this.height = height;
     this.workArea.resize(width, height);
 
-    const hudHeight = Math.min(136, Math.max(100, height * 0.165));
+    const isCompact = width < 720;
+    const hudHeight = isCompact
+      ? Math.min(168, Math.max(136, height * 0.24))
+      : Math.min(150, Math.max(120, height * 0.17));
     this.hudTop = height - hudHeight;
     this.hud
       .clear()
@@ -141,34 +155,65 @@ export class TaskTimerScene {
       .lineTo(width, this.hudTop + 1.2)
       .stroke({ color: storybookPalette.terracotta, width: 2.4 });
 
-    this.taskText.style.fontSize = Math.min(15, Math.max(11, width * 0.036));
-    const badgeWidth = Math.min(
-      width - 24,
-      Math.max(160, this.taskText.width + 24),
+    const elapsedFontSize = Math.min(42, Math.max(20, width * 0.055));
+    this.elapsedText.style.fontSize = elapsedFontSize;
+    const elapsedBadgeWidth = Math.min(
+      width * 0.48,
+      Math.max(144, elapsedFontSize * 6.8 + 24),
     );
+    const taskBadgeWidth = Math.max(
+      96,
+      width - elapsedBadgeWidth - 36,
+    );
+    const taskFontSize = Math.min(16, Math.max(11, width * 0.026));
+    this.taskText.style.fontSize = taskFontSize;
+    const maxTaskLabelLength = Math.max(
+      3,
+      Math.floor((taskBadgeWidth - 20) / taskFontSize),
+    );
+    const taskLabelCharacters = Array.from(this.taskLabel);
+    this.taskText.text =
+      taskLabelCharacters.length > maxTaskLabelLength
+        ? `${taskLabelCharacters.slice(0, maxTaskLabelLength - 1).join("")}…`
+        : this.taskLabel;
     this.taskBadge
       .clear()
-      .roundRect(12, 12, badgeWidth, 30, 10)
+      .roundRect(12, 12, taskBadgeWidth, 64, 14)
       .fill({ color: storybookPalette.paper, alpha: 0.88 })
       .stroke({ color: storybookPalette.softInk, width: 1.4 });
-    this.taskText.position.set(20, 18);
+    this.taskText.position.set(20, 36);
 
-    const isCompact = width < 720;
+    const elapsedBadgeX = width - elapsedBadgeWidth - 12;
+    this.elapsedBadge
+      .clear()
+      .roundRect(elapsedBadgeX, 12, elapsedBadgeWidth, 64, 14)
+      .fill({ color: storybookPalette.paper, alpha: 0.94 })
+      .stroke({ color: storybookPalette.terracotta, width: 1.8 });
+    this.elapsedLabel.position.set(
+      elapsedBadgeX + elapsedBadgeWidth / 2,
+      17,
+    );
+    this.elapsedText.position.set(
+      elapsedBadgeX + elapsedBadgeWidth / 2,
+      50,
+    );
+
     const baseFontSize = isCompact
-      ? Math.min(20, Math.max(15, width * 0.055))
+      ? Math.min(24, Math.max(17, width * 0.04))
       : Math.min(24, Math.max(18, width * 0.024));
+    this.baseStageFontSize = baseFontSize;
     this.stageText.style.fontSize = baseFontSize;
     this.remainingText.style.fontSize = isCompact
-      ? Math.min(19, baseFontSize)
+      ? Math.min(19, Math.max(16, baseFontSize - 2))
       : baseFontSize - 1;
-    this.elapsedText.style.fontSize = Math.min(15, Math.max(11, width * 0.018));
+    this.elapsedLabel.style.fontSize = Math.min(14, Math.max(11, width * 0.02));
 
     const progressX = 12;
     const progressWidth = isCompact
       ? width - 24
       : Math.max(180, width * 0.48 - 18);
-    const progressHeight = isCompact ? 13 : 18;
-    const progressY = this.hudTop + hudHeight * (isCompact ? 0.43 : 0.44);
+    const progressHeight = isCompact ? 12 : 18;
+    const progressY = this.hudTop + hudHeight * (isCompact ? 0.5 : 0.44);
     this.progressWidth = progressWidth;
     this.progressFillHeight = progressHeight - 10;
     this.progressTrack
@@ -182,8 +227,7 @@ export class TaskTimerScene {
       this.stageText.anchor.set(0, 0.5);
       this.remainingText.anchor.set(1, 0.5);
       this.stageText.position.set(12, this.hudTop + 17);
-      this.remainingText.position.set(width - 12, this.hudTop + 17);
-      this.elapsedText.position.set(width - 12, 18);
+      this.remainingText.position.set(width - 12, this.hudTop + 43);
       this.turningPointText.position.set(width / 2, this.hudTop - 14);
     } else {
       this.stageText.anchor.set(0, 0.5);
@@ -193,7 +237,6 @@ export class TaskTimerScene {
         progressWidth + 12,
         this.hudTop + hudHeight * 0.2,
       );
-      this.elapsedText.position.set(width - 12, 18);
       this.turningPointText.position.set(width / 2, this.hudTop - 18);
     }
 
@@ -204,7 +247,7 @@ export class TaskTimerScene {
       .stroke({ color: storybookPalette.terracotta, width: 2.2 });
     this.alarmPanel.position.set(
       (width - Math.min(width - 32, 500)) / 2,
-      Math.max(58, height * 0.13),
+      Math.max(88, height * 0.15),
     );
     this.alarmWarningText.position.set(
       width / 2,
@@ -212,6 +255,9 @@ export class TaskTimerScene {
     );
 
     this.#layoutButtons(hudHeight, isCompact);
+    if (this.stageText.text) {
+      this.#fitStageText();
+    }
     this.#drawProgress(this.lastProgress ?? 0);
   }
 
@@ -261,10 +307,26 @@ export class TaskTimerScene {
     this.lastAnimationFrame = animationFrame;
 
     const stage = stagePresentation[processSnapshot.stage];
-    this.stageText.text = `ステージ${stage.number} - ${stage.label}`;
+    const turningPoints = this.task.turningPoints ?? [];
+    const stageTurningPointIndex =
+      processSnapshot.stage === breadStage.kneading
+        ? 0
+        : processSnapshot.stage === breadStage.fermenting &&
+            turningPoints.length > 1
+          ? 1
+          : -1;
+    const stageTurningPoint =
+      stageTurningPointIndex >= 0
+        ? turningPoints[stageTurningPointIndex]
+        : null;
+    const stageLabel = stageTurningPoint
+      ? `${stage.label} · ${stageTurningPoint.activity}`
+      : stage.label;
+    this.stageText.text = `ステージ${stage.number} - ${stageLabel}`;
     this.remainingText.text = this.#formatStageRemaining(processSnapshot);
-    this.elapsedText.text = `経過 ${formatDuration(elapsedMs)}`;
+    this.elapsedText.text = formatDuration(elapsedMs);
     this.pauseButton.text.text = isPaused ? "さいかい" : "きゅうけい";
+    this.#fitStageText();
 
     this.lastProgress = processSnapshot.progress;
     this.#drawProgress(processSnapshot.progress);
@@ -281,7 +343,7 @@ export class TaskTimerScene {
     this.container.destroy({ children: true });
   }
 
-  #createText(text, fontSize, fill, fontWeight = "400") {
+  #createText(text, fontSize, fill, fontWeight = "700") {
     return new Text({
       text,
       style: {
@@ -321,6 +383,21 @@ export class TaskTimerScene {
     return `のこり ${remainingMinutes}分`;
   }
 
+  #fitStageText() {
+    const availableWidth = Math.max(
+      80,
+      this.remainingText.x -
+        this.remainingText.width -
+        this.stageText.x -
+        18,
+    );
+    const textWidth = Math.max(this.stageText.width, 1);
+    this.stageText.style.fontSize = Math.max(
+      12,
+      Math.min(this.baseStageFontSize, this.baseStageFontSize * availableWidth / textWidth),
+    );
+  }
+
   #layoutButtons(hudHeight, isCompact) {
     const buttonGap = isCompact ? 8 : 12;
     const buttonCount = this.turningPointButton.container.visible ? 3 : 2;
@@ -328,7 +405,7 @@ export class TaskTimerScene {
       ? Math.min(62, Math.max(44, hudHeight * 0.34))
       : Math.min(78, Math.max(54, hudHeight * 0.74));
     const buttonY = isCompact
-      ? this.hudTop + hudHeight * 0.57
+      ? this.hudTop + hudHeight - buttonHeight - 12
       : this.hudTop + (hudHeight - buttonHeight) / 2;
     const x = isCompact ? 12 : this.width * 0.515;
     const availableWidth = isCompact ? this.width - 24 : this.width - x - 12;

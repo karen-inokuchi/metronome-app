@@ -74,7 +74,7 @@ export class BakeryWorkArea {
 
     this.worker.visible = isKneading || isFermenting;
     this.workerBody.visible = isKneading || isFermenting;
-    this.dough.visible = isKneading || isFermenting;
+    this.dough.visible = isFermenting;
     this.oven.visible = isBaking;
     this.perfectBread.visible =
       isBaking && !isBurnt && snapshot.progress >= 0.6;
