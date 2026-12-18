@@ -5,12 +5,11 @@ import { defineConfig } from "vite";
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
-  base: "/AGENTS.md/",
+  base: "/metronome-app/",
   build: {
     rolldownOptions: {
       input: {
         index: resolve(projectRoot, "index.html"),
-        metronome: resolve(projectRoot, "src/metronome.html"),
       },
     },
   },
