@@ -2,6 +2,7 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { breadStage } from "../game/progression/BreadProcess.js";
 import { BakeryWorkArea } from "../ui/BakeryWorkArea.js";
 import { createButton } from "../ui/createButton.js";
+import { formatClockTime } from "../ui/formatClockTime.js";
 import { formatDuration } from "../ui/formatDuration.js";
 import {
   storybookFontFamily,
@@ -265,6 +266,7 @@ export class TaskTimerScene {
     const elapsedMs = this.timer.getElapsedMs();
     const isPaused = this.timer.state === "paused";
     const displayedSecond = Math.floor(elapsedMs / 1000);
+    const displayedClockTime = formatClockTime(new Date());
     const processSnapshot = this.breadProcess.getSnapshot(elapsedMs);
     const animationFrame = Math.floor(processSnapshot.stageElapsedMs / 500);
     this.workArea.update(processSnapshot);
@@ -294,6 +296,7 @@ export class TaskTimerScene {
 
     if (
       this.lastDisplayedSecond === displayedSecond &&
+      this.lastDisplayedClockTime === displayedClockTime &&
       this.lastPausedState === isPaused &&
       this.lastDisplayedStage === processSnapshot.stage &&
       this.lastAnimationFrame === animationFrame
@@ -302,6 +305,7 @@ export class TaskTimerScene {
     }
 
     this.lastDisplayedSecond = displayedSecond;
+    this.lastDisplayedClockTime = displayedClockTime;
     this.lastPausedState = isPaused;
     this.lastDisplayedStage = processSnapshot.stage;
     this.lastAnimationFrame = animationFrame;
@@ -325,6 +329,7 @@ export class TaskTimerScene {
     this.stageText.text = `ステージ${stage.number} - ${stageLabel}`;
     this.remainingText.text = this.#formatStageRemaining(processSnapshot);
     this.elapsedText.text = formatDuration(elapsedMs);
+    this.elapsedLabel.text = `現在 ${displayedClockTime} · 経過時間`;
     this.pauseButton.text.text = isPaused ? "さいかい" : "きゅうけい";
     this.#fitStageText();
 
