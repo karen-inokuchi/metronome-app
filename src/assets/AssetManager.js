@@ -85,6 +85,24 @@ export class AssetManager {
         .roundRect(170, 135, 260, 145, 22)
         .fill(0x493a33)
         .stroke({ color: 0xf2df91, width: 8 });
+    } else if (assetKey === "incrementButton" || assetKey === "decrementButton") {
+      placeholder
+        .circle(300, 188, 155)
+        .fill(0xe98270)
+        .stroke({ color: 0xcf725f, width: 12 });
+    } else if (assetKey === "addTurningPointButton") {
+      placeholder.roundRect(15, 105, 570, 165, 82).fill(0x7db8df);
+    } else if (assetKey === "startTaskButton") {
+      placeholder.roundRect(15, 105, 570, 165, 82).fill(0xe98270);
+    } else if (
+      assetKey === "setupTitle" ||
+      assetKey === "taskNameLabel" ||
+      assetKey === "targetTimeLabel"
+    ) {
+      placeholder
+        .roundRect(20, 120, 560, 135, 28)
+        .fill(0xfff0bf)
+        .stroke({ color: 0x514b47, width: 8 });
     } else {
       placeholder
         .ellipse(300, 222, 172, 112)
